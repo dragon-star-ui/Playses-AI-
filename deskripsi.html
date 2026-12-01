@@ -5,8 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Description- Playses AI</title>
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    #errorBox {
+      display: none;
+      margin: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #3b0d0c;
+      color: #ffb4ab;
+      border: 1px solid #ff897d;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
 </head>
 <body>
+  <div id="errorBox" role="alert"></div>
   <div id="backdrop" class="backdrop"></div>
 
   <aside id="drawer" class="drawer" aria-label="Menu Navigasi">
@@ -61,42 +76,74 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <script>
+    <script>
     (function () {
-      const openBtn = document.getElementById("openDrawer");
-      const closeBtn = document.getElementById("closeDrawer");
-      const drawerEl = document.getElementById("drawer");
-      const backdropEl = document.getElementById("backdrop");
-
-      function toggleDrawer(forceOpen) {
-        if (!drawerEl || !backdropEl) return;
-        const next = typeof forceOpen === "boolean" ? forceOpen : !drawerEl.classList.contains("open");
-        drawerEl.classList.toggle("open", next);
-        backdropEl.classList.toggle("show", next);
+      function showErrorBox(message) {
+        const box = document.getElementById("errorBox");
+        if (!box) return;
+        box.style.display = "block";
+        box.textContent = message;
       }
 
-      if (openBtn) {
-        openBtn.addEventListener("click", function (ev) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          toggleDrawer(true);
-        });
-      }
-      if (closeBtn) {
-        closeBtn.addEventListener("click", function (ev) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          toggleDrawer(false);
-        });
-      }
-      if (backdropEl) {
-        backdropEl.addEventListener("click", function () {
-          toggleDrawer(false);
-        });
+      window.addEventListener("error", function (event) {
+        const loc = event.filename
+          ? " (" + event.filename + ":" + event.lineno + ")"
+          : " (baris " + (event.lineno || "?") + ")";
+        showErrorBox("JS Error: " + (event.message || "unknown error") + loc);
+      });
+
+      window.addEventListener("unhandledrejection", function (event) {
+        const reason =
+          event.reason && event.reason.message
+            ? event.reason.message
+            : String(event.reason || "unknown promise error");
+        showErrorBox("Promise Error: " + reason);
+      });
+
+      try {
+        const openBtn = document.getElementById("openDrawer");
+        const closeBtn = document.getElementById("closeDrawer");
+        const drawerEl = document.getElementById("drawer");
+        const backdropEl = document.getElementById("backdrop");
+
+        function toggleDrawer(forceOpen) {
+          if (!drawerEl || !backdropEl) return;
+          const next =
+            typeof forceOpen === "boolean"
+              ? forceOpen
+              : !drawerEl.classList.contains("open");
+          drawerEl.classList.toggle("open", next);
+          backdropEl.classList.toggle("show", next);
+        }
+
+        if (openBtn) {
+          openBtn.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            toggleDrawer(true);
+          });
+        }
+
+        if (closeBtn) {
+          closeBtn.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            toggleDrawer(false);
+          });
+        }
+
+        if (backdropEl) {
+          backdropEl.addEventListener("click", function () {
+            toggleDrawer(false);
+          });
+        }
+      } catch (err) {
+        showErrorBox(
+          "Error fungsi deskripsi: " +
+            (err && err.message ? err.message : String(err))
+        );
       }
     })();
-  </script>
-  <script src="app.js"></script>
-</body>
+    </script>
+    </body>
 </html>
