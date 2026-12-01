@@ -76,8 +76,10 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <script>
+      <script>
     (function () {
+      const STORAGE_SESSIONS_KEY = "playses_ai_sessions_v1";
+
       function showErrorBox(message) {
         const box = document.getElementById("errorBox");
         if (!box) return;
@@ -105,6 +107,8 @@
         const closeBtn = document.getElementById("closeDrawer");
         const drawerEl = document.getElementById("drawer");
         const backdropEl = document.getElementById("backdrop");
+        const historyListEl = document.getElementById("historyList");
+        const newChatBtn = document.getElementById("newChatBtn");
 
         function toggleDrawer(forceOpen) {
           if (!drawerEl || !backdropEl) return;
@@ -137,6 +141,61 @@
             toggleDrawer(false);
           });
         }
+
+        if (newChatBtn) {
+          newChatBtn.addEventListener("click", function () {
+            window.location.href = "index.html";
+          });
+        }
+
+        function renderHistoryFromStorage() {
+          if (!historyListEl) return;
+          const actionMenuEl = document.getElementById("historyActionMenu");
+
+          Array.from(historyListEl.children).forEach(function (child) {
+            if (child !== actionMenuEl) {
+              historyListEl.removeChild(child);
+            }
+          });
+
+          let sessions = [];
+          try {
+            const raw = localStorage.getItem(STORAGE_SESSIONS_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(parsed)) sessions = parsed;
+          } catch (_) {
+            sessions = [];
+          }
+
+          if (!sessions.length) {
+            const emptyEl = document.createElement("div");
+            emptyEl.className = "history-empty";
+            emptyEl.textContent = "No chat history yet";
+            historyListEl.appendChild(emptyEl);
+            return;
+          }
+
+          sessions.forEach(function (sess) {
+            const itemBtn = document.createElement("button");
+            itemBtn.type = "button";
+            itemBtn.className = "history-item";
+            itemBtn.textContent =
+              typeof sess.title === "string" && sess.title.trim()
+                ? sess.title.trim()
+                : "New Chat";
+
+            itemBtn.addEventListener("click", function () {
+              const target = sess.shareCode
+                ? "index.html?chat=" + encodeURIComponent(sess.shareCode)
+                : "index.html";
+              window.location.href = target;
+            });
+
+            historyListEl.appendChild(itemBtn);
+          });
+        }
+
+        renderHistoryFromStorage();
       } catch (err) {
         showErrorBox(
           "Error fungsi deskripsi: " +
@@ -144,6 +203,6 @@
         );
       }
     })();
-    </script>
+      </script>
     </body>
 </html>
