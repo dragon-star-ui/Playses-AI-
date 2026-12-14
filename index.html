@@ -5,6 +5,117 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Playses AI - Chat</title>
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    .composer-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .plus-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #222633;
+      color: #ffffff;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .plus-popover {
+      display: none;
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 8px);
+      min-width: 170px;
+      max-width: 240px;
+      background: #1b1f2a;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      z-index: 60;
+      overflow: hidden;
+    }
+    .plus-popover.open {
+      display: block;
+    }
+    .plus-list-item {
+      width: 100%;
+      padding: 10px 14px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #f3f5f8;
+      text-align: left;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .plus-list-item:last-child {
+      border-bottom: 0;
+    }
+    .plus-list-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .skill-picker-box {
+      display: none;
+      padding: 10px 12px;
+      background: #151821;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: #d8dde8;
+    }
+    .skill-picker-box.open {
+      display: block;
+    }
+    .skill-cached-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 6px;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+    .skill-cached-btn {
+      background: #232838;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      padding: 5px 8px;
+      text-align: left;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .skill-cached-btn.selected {
+      border-color: #6ea8fe;
+      background: #29354d;
+    }
+    .skill-import-btn {
+      margin-top: 6px;
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 0;
+      background: #3b6fd8;
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .active-skill-tag {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #9ec2ff;
+      word-break: break-word;
+    }
+  </style>
 </head>
 <body>
   <div id="backdrop" class="backdrop"></div>
@@ -52,16 +163,31 @@
     </div>
 
     <form id="f">
-      <input id="inp" type="text" placeholder="Ketik pesanmu" autocomplete="off" required />
-      <button id="btn" type="submit">Kirim</button>
+      <div class="composer-wrap">
+        <div id="plusPopover" class="plus-popover" aria-hidden="true">
+          <button id="skillMenuBtn" class="plus-list-item" type="button">
+            <span>Skill</span>
+            <span>›</span>
+          </button>
+          <div id="skillPickerBox" class="skill-picker-box">
+            <div>Pilih file .playskill yang diunduh:</div>
+            <input id="skillFileInput" type="file" accept=".playskill,.json,.txt" style="display:none;" />
+            <button id="chooseSkillFileBtn" class="skill-import-btn" type="button">Pilih File .playskill</button>
+            <div id="cachedSkillList" class="skill-cached-list"></div>
+            <div id="selectedSkillInfo" class="active-skill-tag">Belum ada skill dipilih</div>
+          </div>
+        </div>
+        <button id="plusBtn" class="plus-btn" type="button" aria-label="Menu tambahan">+</button>
+        <input id="inp" type="text" placeholder="Ketik pesanmu" autocomplete="off" />
+        <button id="btn" type="submit">Kirim</button>
+      </div>
     </form>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <script>
+  <script>
     (function () {
       const BACKEND_STREAM_URL = "https://regular-datebook-outburst.ngrok-free.dev/chat/stream";
-      const BACKEND_TTS_URL = "https://regular-datebook-outburst.ngrok-free.dev/tts?voice=actor1";
       const API_KEY = "playses-ai-key-tetap";
       const DISCORD_INVITE_URL = "https://discord.gg/QxRSNFfU5B";
       const SHARE_BASE_URL = "https://dragon-star-ui.github.io/Playses-AI-/index.html";
@@ -69,6 +195,8 @@
         "Sorry, there is a problem with the server or the server is down/not yet activated. Please check the server status in our discord community";
       const PRIVATE_LINK_TEXT =
         "This chat link has been changed to private mode by the owner.";
+      const SKILL_LEARNED_DUMMY_TEXT =
+        "Saya setelah mempelajari skill yang Anda kasih.";
 
       const DUMMY_GREETINGS = [
         "Hey there! What would you like to talk about today?",
@@ -80,9 +208,9 @@
 
       const STORAGE_SESSIONS_KEY = "playses_ai_sessions_v1";
       const STORAGE_SHARE_MODE_KEY = "playses_ai_share_mode_v1";
+      const STORAGE_SKILLS_CACHE_KEY = "playses_ai_playskills_cache_v1";
       const CONTEXT_MESSAGE_LIMIT = 6;
       const LONG_PRESS_DURATION_MS = 500;
-      const TYPEWRITER_DELAY_MS = 30;
 
       const toastEl = document.getElementById("toast");
       const stEl = document.getElementById("st");
@@ -96,6 +224,15 @@
       const formEl = document.getElementById("f");
       const inpEl = document.getElementById("inp");
       const btnEl = document.getElementById("btn");
+
+      const plusBtn = document.getElementById("plusBtn");
+      const plusPopover = document.getElementById("plusPopover");
+      const skillMenuBtn = document.getElementById("skillMenuBtn");
+      const skillPickerBox = document.getElementById("skillPickerBox");
+      const skillFileInput = document.getElementById("skillFileInput");
+      const chooseSkillFileBtn = document.getElementById("chooseSkillFileBtn");
+      const cachedSkillListEl = document.getElementById("cachedSkillList");
+      const selectedSkillInfoEl = document.getElementById("selectedSkillInfo");
 
       const newChatBtn = document.getElementById("newChatBtn");
       const historyListEl = document.getElementById("historyList");
@@ -113,9 +250,11 @@
       let selectedBotMessageText = "";
       let privateLinkBlocked = false;
       let cancelPendingLongPress = null;
-      let activeTtsAudio = null;
 
-      function showToast(msg) {
+      let cachedSkills = [];
+      let selectedSkillForSend = null;
+      let activeInjectedSkill = null;
+          function showToast(msg) {
         if (!toastEl) return;
         toastEl.textContent = msg;
         toastEl.classList.add("show");
@@ -143,6 +282,88 @@
         return mode === "private" ? "private" : "public";
       }
 
+      function loadCachedSkills() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SKILLS_CACHE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          cachedSkills = Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          cachedSkills = [];
+        }
+      }
+
+      function saveCachedSkills() {
+        localStorage.setItem(STORAGE_SKILLS_CACHE_KEY, JSON.stringify(cachedSkills));
+      }
+
+      function parsePlayskillContent(fileName, rawContent) {
+        let parsedObj = null;
+        try {
+          parsedObj = JSON.parse(rawContent);
+        } catch (_) {
+          parsedObj = null;
+        }
+        if (parsedObj && typeof parsedObj === "object") {
+          const name = String(parsedObj.nama || parsedObj.name || fileName.replace(/\.playskill$/i, "")).trim();
+          const triggers = Array.isArray(parsedObj.pemicu)
+            ? parsedObj.pemicu
+            : Array.isArray(parsedObj.triggers)
+            ? parsedObj.triggers
+            : [];
+          const instruction = String(
+            parsedObj.instruksi_ai || parsedObj.instruksi || parsedObj.instruction || rawContent
+          ).trim();
+          const action = String(parsedObj.aksi || parsedObj.action || "").trim();
+          return { fileName, name, triggers, instruction, action };
+        }
+        return {
+          fileName,
+          name: fileName.replace(/\.playskill$/i, ""),
+          triggers: [],
+          instruction: String(rawContent || "").trim(),
+          action: ""
+        };
+      }
+
+      function refreshSkillUi() {
+        if (cachedSkillListEl) {
+          cachedSkillListEl.innerHTML = "";
+          cachedSkills.forEach((sk, idx) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            const isSel = selectedSkillForSend && selectedSkillForSend.fileName === sk.fileName;
+            b.className = "skill-cached-btn" + (isSel ? " selected" : "");
+            b.textContent = `${idx + 1}. ${sk.name} (${sk.fileName})`;
+            b.addEventListener("click", () => {
+              selectedSkillForSend = sk;
+              refreshSkillUi();
+            });
+            cachedSkillListEl.appendChild(b);
+          });
+        }
+        if (selectedSkillInfoEl) {
+          if (selectedSkillForSend) {
+            selectedSkillInfoEl.textContent =
+              `Dipilih: ${selectedSkillForSend.fileName} (siap dikirim)`;
+          } else if (activeInjectedSkill) {
+            selectedSkillInfoEl.textContent =
+              `Skill aktif: ${activeInjectedSkill.name}`;
+          } else {
+            selectedSkillInfoEl.textContent = "Belum ada skill dipilih";
+          }
+        }
+      }
+
+      function closePlusPopover() {
+        if (plusPopover) {
+          plusPopover.classList.remove("open");
+          plusPopover.setAttribute("aria-hidden", "true");
+        }
+        if (skillPickerBox) {
+          skillPickerBox.classList.remove("open");
+        }
+      }
+
       function closeMsgActionMenu() {
         selectedBotMessageText = "";
         if (msgActionMenuEl) {
@@ -165,6 +386,7 @@
         if (!isOpen) {
           closeHistoryActionMenu();
           closeMsgActionMenu();
+          closePlusPopover();
         }
       }
 
@@ -186,6 +408,53 @@
 
       if (backdropEl) {
         backdropEl.addEventListener("click", () => setDrawerOpen(false));
+      }
+
+      if (plusBtn) {
+        plusBtn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (!plusPopover) return;
+          const willOpen = !plusPopover.classList.contains("open");
+          plusPopover.classList.toggle("open", willOpen);
+          plusPopover.setAttribute("aria-hidden", willOpen ? "false" : "true");
+          if (!willOpen && skillPickerBox) {
+            skillPickerBox.classList.remove("open");
+          }
+        });
+      }
+
+      if (skillMenuBtn) {
+        skillMenuBtn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (skillPickerBox) {
+            skillPickerBox.classList.toggle("open");
+            refreshSkillUi();
+          }
+        });
+      }
+
+      if (chooseSkillFileBtn && skillFileInput) {
+        chooseSkillFileBtn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          skillFileInput.click();
+        });
+
+        skillFileInput.addEventListener("change", async () => {
+          const file = skillFileInput.files && skillFileInput.files[0];
+          if (!file) return;
+          const content = await file.text();
+          const parsed = parsePlayskillContent(file.name, content);
+          cachedSkills = cachedSkills.filter((item) => item.fileName !== parsed.fileName);
+          cachedSkills.unshift(parsed);
+          selectedSkillForSend = parsed;
+          saveCachedSkills();
+          refreshSkillUi();
+          showToast(`Skill dimuat: ${parsed.fileName}`);
+          skillFileInput.value = "";
+        });
       }
 
       function generateRandomChatCode() {
@@ -382,46 +651,7 @@
         msgActionMenuEl.setAttribute("aria-hidden", "false");
       }
 
-      async function speakBotText(text, btn) {
-        if (!text) return;
-        if (activeTtsAudio) {
-          activeTtsAudio.pause();
-          activeTtsAudio = null;
-        }
-        const oldLabel = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = "...";
-        try {
-          const sep = BACKEND_TTS_URL.includes("?") ? "&" : "?";
-          const res = await fetch(`${BACKEND_TTS_URL}${sep}text=${encodeURIComponent(text)}`, {
-            method: "GET",
-            headers: {
-              "X-API-Key": API_KEY,
-              "ngrok-skip-browser-warning": "true"
-            }
-          });
-          if (!res.ok) throw new Error(String(res.status));
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          activeTtsAudio = audio;
-          audio.onended = () => {
-            URL.revokeObjectURL(url);
-            btn.disabled = false;
-            btn.textContent = oldLabel;
-          };
-          audio.onerror = () => {
-            URL.revokeObjectURL(url);
-            btn.disabled = false;
-            btn.textContent = oldLabel;
-          };
-          await audio.play();
-        } catch (_) {
-          btn.disabled = false;
-          btn.textContent = oldLabel;
-        }
-      }
-            function renderMessageBubble(cls, text) {
+      function renderMessageBubble(cls, text) {
         const bubble = document.createElement("div");
         bubble.className = "msg " + (cls === "user" ? "user" : "bot");
         bubble.dataset.rawText = text;
@@ -430,22 +660,6 @@
         setMessageBubbleContent(textEl, text);
         bubble.appendChild(textEl);
 
-        if (cls !== "user") {
-          const footer = document.createElement("div");
-          footer.className = "msg-voice-row";
-          const voiceBtn = document.createElement("button");
-          voiceBtn.type = "button";
-          voiceBtn.className = "tts-btn";
-          voiceBtn.textContent = "🔊";
-          voiceBtn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            const currentText = bubble.dataset.rawText || textEl.textContent || "";
-            speakBotText(currentText, voiceBtn);
-          });
-          footer.appendChild(voiceBtn);
-          bubble.appendChild(footer);
-        }
-
         bubble.addEventListener("contextmenu", (ev) => {
           ev.preventDefault();
           const currentText = bubble.dataset.rawText || textEl.textContent || "";
@@ -453,7 +667,6 @@
         });
 
         bubble.addEventListener("touchstart", (ev) => {
-          if (ev.target.closest(".tts-btn")) return;
           if (cancelPendingLongPress) cancelPendingLongPress();
           const touch = ev.touches && ev.touches[0];
           const tx = touch ? touch.clientX : 24;
@@ -496,9 +709,8 @@
           renderHistoryList();
         }
         return rendered;
-      }
-
-      function renderActiveSession() {
+    }
+          function renderActiveSession() {
         if (!chatEl) return;
         chatEl.innerHTML = "";
         const sess = getActiveSession();
@@ -609,12 +821,46 @@
         if (!ev.target.closest("#historyActionMenu") && !ev.target.closest(".history-item")) {
           closeHistoryActionMenu();
         }
+        if (
+          !ev.target.closest("#plusPopover") &&
+          !ev.target.closest("#plusBtn")
+        ) {
+          closePlusPopover();
+        }
       });
+
+      function buildPayloadMessageWithActiveSkill(rawUserMsg) {
+        if (!activeInjectedSkill || !activeInjectedSkill.instruction) {
+          return rawUserMsg;
+        }
+        return (
+          `[Instruksi Skill: ${activeInjectedSkill.name}]\n` +
+          `${activeInjectedSkill.instruction}\n\n` +
+          `[Pesan User]\n${rawUserMsg}`
+        );
+      }
 
       if (formEl && inpEl) {
         formEl.addEventListener("submit", async (ev) => {
           ev.preventDefault();
           const msg = (inpEl.value || "").trim();
+
+          // Kasus 1: User baru memilih file .playskill dan menekan Kirim -> muncul teks dummy & tanam instruksi ke model
+          if (selectedSkillForSend) {
+            const chosenSkill = selectedSkillForSend;
+            selectedSkillForSend = null;
+            activeInjectedSkill = chosenSkill;
+            closePlusPopover();
+            refreshSkillUi();
+
+            const userLabel = msg || `Mempelajari skill: ${chosenSkill.fileName}`;
+            addMessage("user", userLabel, true);
+            addMessage("bot", SKILL_LEARNED_DUMMY_TEXT, true);
+            inpEl.value = "";
+            setStatusLabel("Ready", "online");
+            return;
+          }
+
           if (!msg) return;
 
           if (privateLinkBlocked) {
@@ -639,6 +885,8 @@
               ? sess.messages.slice(-CONTEXT_MESSAGE_LIMIT)
               : [];
 
+            const messageToSend = buildPayloadMessageWithActiveSkill(msg);
+
             const res = await fetch(BACKEND_STREAM_URL, {
               method: "POST",
               headers: {
@@ -646,7 +894,17 @@
                 "X-API-Key": API_KEY,
                 "ngrok-skip-browser-warning": "true"
               },
-              body: JSON.stringify({ message: msg, history })
+              body: JSON.stringify({
+                message: messageToSend,
+                history,
+                active_skill: activeInjectedSkill
+                  ? {
+                      name: activeInjectedSkill.name,
+                      fileName: activeInjectedSkill.fileName,
+                      action: activeInjectedSkill.action || ""
+                    }
+                  : null
+              })
             });
             if (!res.ok || !res.body) throw new Error(String(res.status));
 
@@ -704,6 +962,8 @@
         });
       }
 
+      loadCachedSkills();
+      refreshSkillUi();
       loadSessions();
       const params = new URLSearchParams(window.location.search);
       const sParam = params.get("s");
