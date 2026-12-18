@@ -75,6 +75,17 @@
       background: rgba(59, 111, 216, 0.35);
       color: #9ec2ff;
     }
+    .live-status-bubble {
+      font-size: 11px;
+      color: #9ec2ff;
+      background: rgba(59, 111, 216, 0.16);
+      border: 1px solid rgba(158, 194, 255, 0.28);
+      border-radius: 8px;
+      padding: 4px 9px;
+      margin-bottom: 4px;
+      align-self: flex-start;
+      max-width: 92%;
+    }
     .img-grid-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -203,6 +214,7 @@
     <script>
     (function () {
       const BACKEND_STREAM_URL = "https://regular-datebook-outburst.ngrok-free.dev/chat/stream";
+      const BACKEND_ORIGIN = new URL(BACKEND_STREAM_URL).origin;
       const API_KEY = "playses-ai-key-tetap";
       const SHARE_BASE_URL = "https://dragon-star-ui.github.io/Playses-AI-/index.html";
       const IMAGE_GEN_SIGNAL = "PLAYSES_IMAGE_GEN_V1";
@@ -298,35 +310,63 @@
         showToast(isImageMode ? "Mode gambar aktif" : "Mode chat aktif");
       }
 
-      function normalizeImageList(data) {
-        const list = [];
-        if (Array.isArray(data.images)) {
-          data.images.forEach((item) => {
-            if (!item) return;
-            list.push(item.startsWith("data:") ? item : `data:image/png;base64,${item}`);
-          });
-        } else if (data.image_base64) {
-          list.push(
-            data.image_base64.startsWith("data:")
-              ? data.image_base64
-              : `data:image/png;base64,${data.image_base64}`
-          );
+      function resolveImagePath(refOrPath) {
+        if (!refOrPath) return "";
+        if (typeof refOrPath === "string") {
+          if (refOrPath.startsWith("http://") || refOrPath.startsWith("https://")) {
+            try {
+              const u = new URL(refOrPath);
+              return `${BACKEND_ORIGIN}${u.pathname}`;
+            } catch (_) {
+              return refOrPath;
+            }
+          }
+          return `${BACKEND_ORIGIN}${refOrPath.startsWith("/") ? "" : "/"}${refOrPath}`;
         }
-        return list.slice(0, 3);
+        const rel = refOrPath.path || (refOrPath.filename ? `/images/${refOrPath.filename}` : "");
+        return rel ? `${BACKEND_ORIGIN}${rel}` : "";
       }
 
-      function triggerImageDownload(src, index, promptText) {
+      function extractRelativePaths(data) {
+        const out = [];
+        if (Array.isArray(data.image_refs)) {
+          data.image_refs.forEach((r) => {
+            const p = r && (r.path || (r.filename ? `/images/${r.filename}` : ""));
+            if (p) out.push(p);
+          });
+        } else if (Array.isArray(data.paths)) {
+          data.paths.forEach((p) => {
+            if (p) out.push(p);
+          });
+        }
+        return out.slice(0, 3);
+      }
+
+      async function triggerImageDownload(relPath, index, promptText) {
+        const url = resolveImagePath(relPath);
+        if (!url) return;
         const safeSlug = (promptText || "playses-ai")
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .slice(0, 24);
-        const link = document.createElement("a");
-        link.href = src;
-        link.download = `${safeSlug || "playses-ai"}-${index + 1}.png`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        showToast(`Mengunduh gambar ${index + 1}`);
+        const filename = `${safeSlug || "playses-ai"}-${index + 1}.png`;
+        try {
+          const resp = await fetch(url, {
+            headers: { "ngrok-skip-browser-warning": "true" }
+          });
+          const blob = await resp.blob();
+          const objUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = objUrl;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+          showToast(`Mengunduh gambar ${index + 1}`);
+        } catch (_) {
+          window.open(url, "_blank", "noopener");
+        }
       }
 
       function encodeSessionToBase64(sessionObj, mode) {
@@ -337,7 +377,9 @@
             ? sessionObj.messages.map((item) => ({
                 cls: item.cls === "user" ? "user" : "bot",
                 text: String(item.text || ""),
-                images: Array.isArray(item.images) ? item.images : []
+                paths: Array.isArray(item.paths) ? item.paths.slice(0, 3) : [],
+                prompt: item.prompt ? String(item.prompt) : "",
+                attempt: item.attempt ? Number(item.attempt) : 1
               }))
             : []
         };
@@ -363,7 +405,9 @@
             messages: parsed.m.map((item) => ({
               cls: item.cls === "user" ? "user" : "bot",
               text: String(item.text || ""),
-              images: Array.isArray(item.images) ? item.images : []
+              paths: Array.isArray(item.paths) ? item.paths.slice(0, 3) : [],
+              prompt: String(item.prompt || ""),
+              attempt: Number(item.attempt || 1)
             }))
           };
         } catch (_) {
@@ -408,19 +452,73 @@
           actionMenuEl.setAttribute("aria-hidden", "true");
         }
       }
-            function attachImageGrid(bubble, meta) {
-        const images = Array.isArray(meta.images) ? meta.images : [];
-        if (!images.length) return;
+
+      async function consumeSseResponse(res, onEvent) {
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          throw new Error(txt || `HTTP ${res.status}`);
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop() || "";
+
+          for (const block of parts) {
+            const lines = block.split("\n");
+            for (const line of lines) {
+              if (!line.startsWith("data:")) continue;
+              const rawJson = line.slice(5).trim();
+              if (!rawJson) continue;
+              try {
+                onEvent(JSON.parse(rawJson));
+              } catch (_) {}
+            }
+          }
+        }
+      }
+            function createBotTurnContainer(initialStatusText) {
+        const statusEl = document.createElement("div");
+        statusEl.className = "live-status-bubble";
+        statusEl.textContent = initialStatusText || "Menghubungkan ke server...";
+        chatEl.appendChild(statusEl);
+
+        const bubble = document.createElement("div");
+        bubble.className = "msg bot";
+
+        const textEl = document.createElement("div");
+        bubble.appendChild(textEl);
 
         const grid = document.createElement("div");
         grid.className = "img-grid-3";
+        grid.style.display = "none";
+        bubble.appendChild(grid);
 
-        images.forEach((src, idx) => {
+        chatEl.appendChild(bubble);
+        chatEl.scrollTop = chatEl.scrollHeight;
+        return { statusEl, bubble, textEl, grid };
+      }
+
+      function renderImageCardsIntoGrid(grid, bubble, meta) {
+        const paths = Array.isArray(meta.paths) ? meta.paths.slice(0, 3) : [];
+        grid.innerHTML = "";
+        if (!paths.length) {
+          grid.style.display = "none";
+          return;
+        }
+        grid.style.display = "grid";
+
+        paths.forEach((relPath, idx) => {
           const card = document.createElement("div");
           card.className = "img-card";
 
           const img = document.createElement("img");
-          img.src = src;
+          img.src = resolveImagePath(relPath);
           img.alt = `${meta.prompt || "Gambar"} #${idx + 1}`;
           card.appendChild(img);
 
@@ -428,27 +526,28 @@
           dlBtn.type = "button";
           dlBtn.className = "img-dl-btn";
           dlBtn.textContent = "Download";
-          dlBtn.addEventListener("click", () => triggerImageDownload(src, idx, meta.prompt));
+          dlBtn.addEventListener("click", () => triggerImageDownload(relPath, idx, meta.prompt));
           card.appendChild(dlBtn);
 
           grid.appendChild(card);
         });
 
-        bubble.appendChild(grid);
-
+        let regenBtn = bubble.querySelector(".img-regen-btn");
         if (!isGuestReadOnly && meta.prompt) {
-          const regenBtn = document.createElement("button");
-          regenBtn.type = "button";
-          regenBtn.className = "img-regen-btn";
-          regenBtn.textContent = "Coba lagi";
-          regenBtn.addEventListener("click", () => {
-            requestImageGeneration({
+          if (!regenBtn) {
+            regenBtn = document.createElement("button");
+            regenBtn.type = "button";
+            regenBtn.className = "img-regen-btn";
+            regenBtn.textContent = "Coba lagi";
+            bubble.appendChild(regenBtn);
+          }
+          regenBtn.onclick = () => {
+            requestImageStream({
               prompt: meta.prompt,
               signal: IMAGE_REGEN_SIGNAL,
               attempt: (meta.attempt || 1) + 1
             });
-          });
-          bubble.appendChild(regenBtn);
+          };
         }
       }
 
@@ -461,8 +560,11 @@
         textEl.textContent = text || "";
         bubble.appendChild(textEl);
 
-        if (cls !== "user" && Array.isArray(safeMeta.images) && safeMeta.images.length) {
-          attachImageGrid(bubble, safeMeta);
+        if (cls !== "user" && Array.isArray(safeMeta.paths) && safeMeta.paths.length) {
+          const grid = document.createElement("div");
+          grid.className = "img-grid-3";
+          bubble.appendChild(grid);
+          renderImageCardsIntoGrid(grid, bubble, safeMeta);
         }
 
         chatEl.appendChild(bubble);
@@ -475,7 +577,11 @@
         const sess = getActiveSession();
         if (!sess) return;
         (sess.messages || []).forEach((m) =>
-          renderMessageBubble(m.cls, m.text, { images: m.images, prompt: m.prompt, attempt: m.attempt })
+          renderMessageBubble(m.cls, m.text, {
+            paths: m.paths,
+            prompt: m.prompt,
+            attempt: m.attempt
+          })
         );
       }
 
@@ -546,7 +652,7 @@
         });
       }
 
-      async function requestImageGeneration({ prompt, signal, attempt }) {
+      async function requestImageStream({ prompt, signal, attempt }) {
         let sess = getActiveSession();
         if (!sess) {
           sess = { id: "s_" + Date.now(), title: prompt.slice(0, 32), messages: [] };
@@ -555,11 +661,12 @@
           renderHistoryList();
         }
 
-        const label = signal === IMAGE_REGEN_SIGNAL
-          ? `Membuat ulang 3 gambar (percobaan #${attempt})...`
-          : "Membuat 3 gambar...";
-        const botItem = renderMessageBubble("bot", label);
+        const turn = createBotTurnContainer("Menyiapkan generator gambar...");
         setStatusLabel("Generating...", "online");
+
+        const collectedPaths = [];
+        let finalPrompt = prompt;
+        let finalAttempt = attempt;
 
         try {
           const res = await fetch(BACKEND_STREAM_URL, {
@@ -580,27 +687,48 @@
             })
           });
 
-          const data = await res.json();
-          const images = normalizeImageList(data);
-          if (!res.ok || !images.length) {
-            throw new Error(data.error || "Gagal membuat gambar");
-          }
-
-          const finalText = `Hasil gambar (#${attempt}): ${prompt}`;
-          botItem.textEl.textContent = finalText;
-          attachImageGrid(botItem.bubble, { images, prompt, attempt });
-
-          sess.messages.push({
-            cls: "bot",
-            text: finalText,
-            images,
-            prompt,
-            attempt
+          await consumeSseResponse(res, (ev) => {
+            if (ev.type === "status") {
+              turn.statusEl.textContent = ev.status || "Memproses...";
+              setStatusLabel(ev.status || "Generating...", "online");
+            } else if (ev.type === "image_item" && ev.item) {
+              const p = ev.item.path || (ev.item.filename ? `/images/${ev.item.filename}` : "");
+              if (p && !collectedPaths.includes(p)) collectedPaths.push(p);
+              renderImageCardsIntoGrid(turn.grid, turn.bubble, {
+                paths: collectedPaths,
+                prompt: finalPrompt,
+                attempt: finalAttempt
+              });
+            } else if (ev.type === "image_done") {
+              finalPrompt = ev.prompt || prompt;
+              finalAttempt = ev.attempt || attempt;
+              const donePaths = extractRelativePaths(ev);
+              const pathsToUse = donePaths.length ? donePaths : collectedPaths;
+              turn.textEl.textContent = `Hasil gambar (#${finalAttempt}): ${finalPrompt}`;
+              renderImageCardsIntoGrid(turn.grid, turn.bubble, {
+                paths: pathsToUse,
+                prompt: finalPrompt,
+                attempt: finalAttempt
+              });
+              turn.statusEl.textContent = "Selesai";
+              sess.messages.push({
+                cls: "bot",
+                text: turn.textEl.textContent,
+                paths: pathsToUse,
+                prompt: finalPrompt,
+                attempt: finalAttempt
+              });
+              saveSessions();
+            } else if (ev.type === "error") {
+              turn.statusEl.textContent = "Gagal";
+              turn.textEl.textContent = ev.error || SERVER_UNAVAILABLE_TEXT;
+            }
           });
-          saveSessions();
+
           setStatusLabel("Ready", "online");
         } catch (err) {
-          botItem.textEl.textContent = err && err.message ? err.message : SERVER_UNAVAILABLE_TEXT;
+          turn.statusEl.textContent = "Error";
+          turn.textEl.textContent = err && err.message ? err.message : SERVER_UNAVAILABLE_TEXT;
           setStatusLabel("Offline", "offline");
         }
       }
@@ -691,12 +819,13 @@
         const useImageSignal = isImageMode;
         if (useImageSignal) {
           setImageMode(false);
-          await requestImageGeneration({ prompt: msg, signal: IMAGE_GEN_SIGNAL, attempt: 1 });
+          await requestImageStream({ prompt: msg, signal: IMAGE_GEN_SIGNAL, attempt: 1 });
           return;
         }
 
-        const botItem = renderMessageBubble("bot", "");
+        const turn = createBotTurnContainer("Membaca pesanmu...");
         setStatusLabel("Thinking...", "online");
+        let finalReply = "";
 
         try {
           const res = await fetch(BACKEND_STREAM_URL, {
@@ -714,29 +843,30 @@
             })
           });
 
-          const contentType = res.headers.get("content-type") || "";
-          if (contentType.includes("application/json")) {
-            const data = await res.json();
-            const reply = data.reply || "";
-            botItem.textEl.textContent = reply;
-            sess.messages.push({ cls: "bot", text: reply });
-            saveSessions();
-          } else {
-            const reader = res.body.getReader();
-            const decoder = new TextDecoder("utf-8");
-            let fullText = "";
-            while (true) {
-              const { value, done } = await reader.read();
-              if (done) break;
-              fullText += decoder.decode(value, { stream: true });
-              botItem.textEl.textContent = fullText;
+          await consumeSseResponse(res, (ev) => {
+            if (ev.type === "status") {
+              turn.statusEl.textContent = ev.status || "Thinking...";
+              setStatusLabel(ev.status || "Thinking...", "online");
+            } else if (ev.type === "delta") {
+              finalReply = ev.text || "";
+              turn.textEl.textContent = finalReply;
+              chatEl.scrollTop = chatEl.scrollHeight;
+            } else if (ev.type === "done") {
+              finalReply = ev.reply || finalReply;
+              turn.textEl.textContent = finalReply;
+              turn.statusEl.textContent = "Selesai";
+              sess.messages.push({ cls: "bot", text: finalReply });
+              saveSessions();
+            } else if (ev.type === "error") {
+              turn.statusEl.textContent = "Gagal";
+              turn.textEl.textContent = ev.error || SERVER_UNAVAILABLE_TEXT;
             }
-            sess.messages.push({ cls: "bot", text: fullText });
-            saveSessions();
-          }
+          });
+
           setStatusLabel("Ready", "online");
         } catch (_) {
-          botItem.textEl.textContent = SERVER_UNAVAILABLE_TEXT;
+          turn.statusEl.textContent = "Offline";
+          turn.textEl.textContent = SERVER_UNAVAILABLE_TEXT;
           setStatusLabel("Offline", "offline");
         }
       });
@@ -765,7 +895,11 @@
           activeSessionId = "__shared__";
           chatEl.innerHTML = "";
           decoded.messages.forEach((m) =>
-            renderMessageBubble(m.cls, m.text, { images: m.images })
+            renderMessageBubble(m.cls, m.text, {
+              paths: m.paths,
+              prompt: m.prompt,
+              attempt: m.attempt
+            })
           );
           setGuestMode(!existsLocally);
         }
