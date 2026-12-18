@@ -75,66 +75,45 @@
       background: rgba(59, 111, 216, 0.35);
       color: #9ec2ff;
     }
-    .skill-picker-box {
-      display: none;
-      padding: 10px 12px;
-      background: #151821;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 12px;
-      color: #d8dde8;
+    .img-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
     }
-    .skill-picker-box.open {
-      display: block;
-    }
-    .skill-cached-list {
+    .img-card {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      margin-top: 6px;
-      max-height: 110px;
-      overflow-y: auto;
-    }
-    .skill-cached-btn {
-      background: #232838;
-      color: #fff;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 6px;
-      padding: 5px 8px;
-      text-align: left;
-      font-size: 12px;
-      cursor: pointer;
+      border-radius: 8px;
+      padding: 6px;
     }
-    .skill-cached-btn.selected {
-      border-color: #6ea8fe;
-      background: #29354d;
-    }
-    .skill-import-btn {
-      margin-top: 6px;
+    .img-card img {
       width: 100%;
-      padding: 6px 8px;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
       border-radius: 6px;
+      display: block;
+    }
+    .img-dl-btn,
+    .img-regen-btn {
       border: 0;
-      background: #3b6fd8;
-      color: #fff;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .skill-disable-btn {
-      margin-top: 6px;
-      width: 100%;
-      padding: 6px 8px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 110, 110, 0.45);
-      background: rgba(180, 45, 45, 0.25);
-      color: #ffb8b8;
+      padding: 6px 10px;
       font-size: 12px;
       cursor: pointer;
+      color: #fff;
     }
-    .active-skill-tag {
-      margin-top: 6px;
-      font-size: 11px;
-      color: #9ec2ff;
-      word-break: break-word;
+    .img-dl-btn {
+      background: #2c3548;
+      width: 100%;
+    }
+    .img-regen-btn {
+      margin-top: 8px;
+      background: #3b6fd8;
+      font-weight: 600;
     }
     .history-action-menu.show,
     .msg-action-menu.show {
@@ -212,18 +191,6 @@
             <span>Generate Image</span>
             <span id="imageModeBadge" class="image-mode-badge">OFF</span>
           </button>
-          <button id="skillMenuBtn" class="plus-list-item" type="button">
-            <span>Skill</span>
-            <span>›</span>
-          </button>
-          <div id="skillPickerBox" class="skill-picker-box">
-            <div>Pilih file .playskill:</div>
-            <input id="skillFileInput" type="file" accept=".playskill" style="display:none;" />
-            <button id="chooseSkillFileBtn" class="skill-import-btn" type="button">Pilih File .playskill</button>
-            <button id="disableSkillBtn" class="skill-disable-btn" type="button">Nonaktifkan Skill</button>
-            <div id="cachedSkillList" class="skill-cached-list"></div>
-            <div id="selectedSkillInfo" class="active-skill-tag">Belum ada skill dipilih</div>
-          </div>
         </div>
         <button id="plusBtn" class="plus-btn" type="button" aria-label="Menu tambahan">+</button>
         <input id="inp" type="text" placeholder="Ketik pesanmu" autocomplete="off" />
@@ -237,15 +204,13 @@
     (function () {
       const BACKEND_STREAM_URL = "https://regular-datebook-outburst.ngrok-free.dev/chat/stream";
       const API_KEY = "playses-ai-key-tetap";
-      const DISCORD_INVITE_URL = "https://discord.gg/QxRSNFfU5B";
       const SHARE_BASE_URL = "https://dragon-star-ui.github.io/Playses-AI-/index.html";
-      const IMAGE_SIGNAL = "PLAYSES_IMAGE_GEN_V1";
+      const IMAGE_GEN_SIGNAL = "PLAYSES_IMAGE_GEN_V1";
+      const IMAGE_REGEN_SIGNAL = "PLAYSES_IMAGE_REGEN_V1";
       const SERVER_UNAVAILABLE_TEXT =
         "Sorry, there is a problem with the server or the server is down/not yet activated. Please check the server status in our discord community";
       const PRIVATE_LINK_TEXT =
         "Maaf, riwayat percakapan ini sedang berada di mode privat oleh pemilik riwayat.";
-      const SKILL_LEARNED_DUMMY_TEXT =
-        "Saya setelah mempelajari skill yang Anda kasih.";
 
       const DUMMY_GREETINGS = [
         "Hey there! What would you like to talk about today?",
@@ -255,7 +220,6 @@
 
       const STORAGE_SESSIONS_KEY = "playses_ai_sessions_v1";
       const STORAGE_SHARE_MODE_KEY = "playses_ai_share_mode_v1";
-      const STORAGE_SKILLS_CACHE_KEY = "playses_ai_playskills_cache_v1";
       const CONTEXT_MESSAGE_LIMIT = 6;
       const LONG_PRESS_DURATION_MS = 500;
 
@@ -277,13 +241,6 @@
       const plusPopover = document.getElementById("plusPopover");
       const imageModeBtn = document.getElementById("imageModeBtn");
       const imageModeBadge = document.getElementById("imageModeBadge");
-      const skillMenuBtn = document.getElementById("skillMenuBtn");
-      const skillPickerBox = document.getElementById("skillPickerBox");
-      const skillFileInput = document.getElementById("skillFileInput");
-      const chooseSkillFileBtn = document.getElementById("chooseSkillFileBtn");
-      const disableSkillBtn = document.getElementById("disableSkillBtn");
-      const cachedSkillListEl = document.getElementById("cachedSkillList");
-      const selectedSkillInfoEl = document.getElementById("selectedSkillInfo");
 
       const newChatBtn = document.getElementById("newChatBtn");
       const historyListEl = document.getElementById("historyList");
@@ -292,20 +249,13 @@
       const shareHistoryBtn = document.getElementById("shareHistoryBtn");
       const deleteHistoryBtn = document.getElementById("deleteHistoryBtn");
 
-      const msgActionMenuEl = document.getElementById("msgActionMenu");
-      const copyMsgBtn = document.getElementById("copyMsgBtn");
-
       let sessions = [];
       let activeSessionId = null;
       let selectedSessionIdForMenu = null;
-      let selectedBotMessageText = "";
       let isGuestReadOnly = false;
       let privateLinkBlocked = false;
       let isImageMode = false;
       let cancelPendingLongPress = null;
-      let cachedSkills = [];
-      let selectedSkillForSend = null;
-      let activeInjectedSkill = null;
 
       function showToast(msg) {
         if (!toastEl) return;
@@ -348,6 +298,37 @@
         showToast(isImageMode ? "Mode gambar aktif" : "Mode chat aktif");
       }
 
+      function normalizeImageList(data) {
+        const list = [];
+        if (Array.isArray(data.images)) {
+          data.images.forEach((item) => {
+            if (!item) return;
+            list.push(item.startsWith("data:") ? item : `data:image/png;base64,${item}`);
+          });
+        } else if (data.image_base64) {
+          list.push(
+            data.image_base64.startsWith("data:")
+              ? data.image_base64
+              : `data:image/png;base64,${data.image_base64}`
+          );
+        }
+        return list.slice(0, 3);
+      }
+
+      function triggerImageDownload(src, index, promptText) {
+        const safeSlug = (promptText || "playses-ai")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .slice(0, 24);
+        const link = document.createElement("a");
+        link.href = src;
+        link.download = `${safeSlug || "playses-ai"}-${index + 1}.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast(`Mengunduh gambar ${index + 1}`);
+      }
+
       function encodeSessionToBase64(sessionObj, mode) {
         const payload = {
           mode: mode === "private" ? "private" : "public",
@@ -356,7 +337,7 @@
             ? sessionObj.messages.map((item) => ({
                 cls: item.cls === "user" ? "user" : "bot",
                 text: String(item.text || ""),
-                img: item.img || ""
+                images: Array.isArray(item.images) ? item.images : []
               }))
             : []
         };
@@ -382,7 +363,7 @@
             messages: parsed.m.map((item) => ({
               cls: item.cls === "user" ? "user" : "bot",
               text: String(item.text || ""),
-              img: String(item.img || "")
+              images: Array.isArray(item.images) ? item.images : []
             }))
           };
         } catch (_) {
@@ -427,24 +408,63 @@
           actionMenuEl.setAttribute("aria-hidden", "true");
         }
       }
-            function renderMessageBubble(cls, text, imgSrc) {
+            function attachImageGrid(bubble, meta) {
+        const images = Array.isArray(meta.images) ? meta.images : [];
+        if (!images.length) return;
+
+        const grid = document.createElement("div");
+        grid.className = "img-grid-3";
+
+        images.forEach((src, idx) => {
+          const card = document.createElement("div");
+          card.className = "img-card";
+
+          const img = document.createElement("img");
+          img.src = src;
+          img.alt = `${meta.prompt || "Gambar"} #${idx + 1}`;
+          card.appendChild(img);
+
+          const dlBtn = document.createElement("button");
+          dlBtn.type = "button";
+          dlBtn.className = "img-dl-btn";
+          dlBtn.textContent = "Download";
+          dlBtn.addEventListener("click", () => triggerImageDownload(src, idx, meta.prompt));
+          card.appendChild(dlBtn);
+
+          grid.appendChild(card);
+        });
+
+        bubble.appendChild(grid);
+
+        if (!isGuestReadOnly && meta.prompt) {
+          const regenBtn = document.createElement("button");
+          regenBtn.type = "button";
+          regenBtn.className = "img-regen-btn";
+          regenBtn.textContent = "Coba lagi";
+          regenBtn.addEventListener("click", () => {
+            requestImageGeneration({
+              prompt: meta.prompt,
+              signal: IMAGE_REGEN_SIGNAL,
+              attempt: (meta.attempt || 1) + 1
+            });
+          });
+          bubble.appendChild(regenBtn);
+        }
+      }
+
+      function renderMessageBubble(cls, text, meta) {
+        const safeMeta = meta || {};
         const bubble = document.createElement("div");
         bubble.className = "msg " + (cls === "user" ? "user" : "bot");
-        bubble.dataset.rawText = text || "";
 
         const textEl = document.createElement("div");
         textEl.textContent = text || "";
         bubble.appendChild(textEl);
 
-        if (imgSrc) {
-          const img = document.createElement("img");
-          img.src = imgSrc;
-          img.alt = "Hasil gambar Playses AI";
-          img.style.maxWidth = "280px";
-          img.style.borderRadius = "8px";
-          img.style.marginTop = "8px";
-          bubble.appendChild(img);
+        if (cls !== "user" && Array.isArray(safeMeta.images) && safeMeta.images.length) {
+          attachImageGrid(bubble, safeMeta);
         }
+
         chatEl.appendChild(bubble);
         chatEl.scrollTop = chatEl.scrollHeight;
         return { bubble, textEl };
@@ -454,7 +474,9 @@
         chatEl.innerHTML = "";
         const sess = getActiveSession();
         if (!sess) return;
-        (sess.messages || []).forEach((m) => renderMessageBubble(m.cls, m.text, m.img));
+        (sess.messages || []).forEach((m) =>
+          renderMessageBubble(m.cls, m.text, { images: m.images, prompt: m.prompt, attempt: m.attempt })
+        );
       }
 
       function renderHistoryList() {
@@ -510,23 +532,77 @@
           } catch (_) {}
 
           renderHistoryList();
-
-          if (chatEl) {
-            chatEl.innerHTML = "";
-            const greeting =
-              DUMMY_GREETINGS[Math.floor(Math.random() * DUMMY_GREETINGS.length)];
-            renderMessageBubble("bot", greeting);
-          }
+          chatEl.innerHTML = "";
+          const greeting = DUMMY_GREETINGS[Math.floor(Math.random() * DUMMY_GREETINGS.length)];
+          renderMessageBubble("bot", greeting);
 
           if (inpEl) {
             inpEl.value = "";
             inpEl.focus();
           }
-
-          if (drawerEl) drawerEl.classList.remove("open");
-          if (backdropEl) backdropEl.classList.remove("show");
+          drawerEl.classList.remove("open");
+          backdropEl.classList.remove("show");
           closeHistoryActionMenu();
         });
+      }
+
+      async function requestImageGeneration({ prompt, signal, attempt }) {
+        let sess = getActiveSession();
+        if (!sess) {
+          sess = { id: "s_" + Date.now(), title: prompt.slice(0, 32), messages: [] };
+          sessions.unshift(sess);
+          activeSessionId = sess.id;
+          renderHistoryList();
+        }
+
+        const label = signal === IMAGE_REGEN_SIGNAL
+          ? `Membuat ulang 3 gambar (percobaan #${attempt})...`
+          : "Membuat 3 gambar...";
+        const botItem = renderMessageBubble("bot", label);
+        setStatusLabel("Generating...", "online");
+
+        try {
+          const res = await fetch(BACKEND_STREAM_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-API-Key": API_KEY,
+              "ngrok-skip-browser-warning": "true"
+            },
+            body: JSON.stringify({
+              signal,
+              mode: "image",
+              action: signal === IMAGE_REGEN_SIGNAL ? "regenerate" : "generate",
+              count: 3,
+              attempt,
+              prompt,
+              history: sess.messages.slice(-CONTEXT_MESSAGE_LIMIT)
+            })
+          });
+
+          const data = await res.json();
+          const images = normalizeImageList(data);
+          if (!res.ok || !images.length) {
+            throw new Error(data.error || "Gagal membuat gambar");
+          }
+
+          const finalText = `Hasil gambar (#${attempt}): ${prompt}`;
+          botItem.textEl.textContent = finalText;
+          attachImageGrid(botItem.bubble, { images, prompt, attempt });
+
+          sess.messages.push({
+            cls: "bot",
+            text: finalText,
+            images,
+            prompt,
+            attempt
+          });
+          saveSessions();
+          setStatusLabel("Ready", "online");
+        } catch (err) {
+          botItem.textEl.textContent = err && err.message ? err.message : SERVER_UNAVAILABLE_TEXT;
+          setStatusLabel("Offline", "offline");
+        }
       }
 
       openDrawerBtn.addEventListener("click", () => {
@@ -613,16 +689,16 @@
         renderMessageBubble("user", msg);
 
         const useImageSignal = isImageMode;
-        if (useImageSignal) setImageMode(false);
+        if (useImageSignal) {
+          setImageMode(false);
+          await requestImageGeneration({ prompt: msg, signal: IMAGE_GEN_SIGNAL, attempt: 1 });
+          return;
+        }
 
-        const botItem = renderMessageBubble("bot", useImageSignal ? "Membuat gambar..." : "");
+        const botItem = renderMessageBubble("bot", "");
         setStatusLabel("Thinking...", "online");
 
         try {
-          const payload = useImageSignal
-            ? { signal: IMAGE_SIGNAL, mode: "image", prompt: msg, history: sess.messages.slice(-CONTEXT_MESSAGE_LIMIT) }
-            : { signal: "PLAYSES_CHAT_V1", mode: "chat", message: msg, history: sess.messages.slice(-CONTEXT_MESSAGE_LIMIT) };
-
           const res = await fetch(BACKEND_STREAM_URL, {
             method: "POST",
             headers: {
@@ -630,29 +706,21 @@
               "X-API-Key": API_KEY,
               "ngrok-skip-browser-warning": "true"
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({
+              signal: "PLAYSES_CHAT_V1",
+              mode: "chat",
+              message: msg,
+              history: sess.messages.slice(-CONTEXT_MESSAGE_LIMIT)
+            })
           });
 
           const contentType = res.headers.get("content-type") || "";
           if (contentType.includes("application/json")) {
             const data = await res.json();
-            if (data.type === "image" && data.image_base64) {
-              const imgUrl = `data:image/png;base64,${data.image_base64}`;
-              botItem.textEl.textContent = `Gambar: ${msg}`;
-              const img = document.createElement("img");
-              img.src = imgUrl;
-              img.style.maxWidth = "280px";
-              img.style.borderRadius = "8px";
-              img.style.marginTop = "8px";
-              botItem.bubble.appendChild(img);
-              sess.messages.push({ cls: "bot", text: `Gambar: ${msg}`, img: imgUrl });
-              saveSessions();
-            } else {
-              const reply = data.reply || "";
-              botItem.textEl.textContent = reply;
-              sess.messages.push({ cls: "bot", text: reply });
-              saveSessions();
-            }
+            const reply = data.reply || "";
+            botItem.textEl.textContent = reply;
+            sess.messages.push({ cls: "bot", text: reply });
+            saveSessions();
           } else {
             const reader = res.body.getReader();
             const decoder = new TextDecoder("utf-8");
@@ -696,7 +764,9 @@
           const existsLocally = sessions.some((s) => s.title === decoded.title);
           activeSessionId = "__shared__";
           chatEl.innerHTML = "";
-          decoded.messages.forEach((m) => renderMessageBubble(m.cls, m.text, m.img));
+          decoded.messages.forEach((m) =>
+            renderMessageBubble(m.cls, m.text, { images: m.images })
+          );
           setGuestMode(!existsLocally);
         }
       } else {
