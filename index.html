@@ -33,8 +33,8 @@
       position: absolute;
       left: 0;
       bottom: calc(100% + 8px);
-      min-width: 195px;
-      max-width: 265px;
+      min-width: 210px;
+      max-width: 270px;
       background: #1b1f2a;
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 10px;
@@ -64,6 +64,16 @@
     }
     .plus-list-item:hover {
       background: rgba(255, 255, 255, 0.08);
+    }
+    .image-mode-badge {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .image-mode-badge.on {
+      background: rgba(59, 111, 216, 0.35);
+      color: #9ec2ff;
     }
     .skill-picker-box {
       display: none;
@@ -126,6 +136,24 @@
       color: #9ec2ff;
       word-break: break-word;
     }
+    .history-action-menu.show,
+    .msg-action-menu.show {
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      z-index: 90;
+    }
+    .guest-banner {
+      display: none;
+      padding: 8px 12px;
+      font-size: 12px;
+      background: rgba(234, 179, 8, 0.16);
+      border-bottom: 1px solid rgba(234, 179, 8, 0.35);
+      color: #fde68a;
+    }
+    .guest-banner.show {
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -167,6 +195,10 @@
       </div>
     </div>
 
+    <div id="guestBanner" class="guest-banner">
+      Mode Tamu: Anda hanya bisa melihat riwayat percakapan ini.
+    </div>
+
     <div id="chat" class="chat"></div>
 
     <div id="msgActionMenu" class="msg-action-menu" aria-hidden="true">
@@ -176,6 +208,10 @@
     <form id="f">
       <div class="composer-wrap">
         <div id="plusPopover" class="plus-popover" aria-hidden="true">
+          <button id="imageModeBtn" class="plus-list-item" type="button">
+            <span>Generate Image</span>
+            <span id="imageModeBadge" class="image-mode-badge">OFF</span>
+          </button>
           <button id="skillMenuBtn" class="plus-list-item" type="button">
             <span>Skill</span>
             <span>›</span>
@@ -197,25 +233,24 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script>
+    <script>
     (function () {
       const BACKEND_STREAM_URL = "https://regular-datebook-outburst.ngrok-free.dev/chat/stream";
       const API_KEY = "playses-ai-key-tetap";
       const DISCORD_INVITE_URL = "https://discord.gg/QxRSNFfU5B";
       const SHARE_BASE_URL = "https://dragon-star-ui.github.io/Playses-AI-/index.html";
+      const IMAGE_SIGNAL = "PLAYSES_IMAGE_GEN_V1";
       const SERVER_UNAVAILABLE_TEXT =
         "Sorry, there is a problem with the server or the server is down/not yet activated. Please check the server status in our discord community";
       const PRIVATE_LINK_TEXT =
-        "This chat link has been changed to private mode by the owner.";
+        "Maaf, riwayat percakapan ini sedang berada di mode privat oleh pemilik riwayat.";
       const SKILL_LEARNED_DUMMY_TEXT =
         "Saya setelah mempelajari skill yang Anda kasih.";
 
       const DUMMY_GREETINGS = [
         "Hey there! What would you like to talk about today?",
         "Hello! Drop a message whenever you're ready.",
-        "Hi! Good to see you here—ask me anything.",
-        "Welcome back! Start typing below to begin a chat.",
-        "Hey! Ready to chat—what's on your mind?"
+        "Hi! Good to see you here—ask me anything."
       ];
 
       const STORAGE_SESSIONS_KEY = "playses_ai_sessions_v1";
@@ -231,6 +266,7 @@
       const backdropEl = document.getElementById("backdrop");
       const openDrawerBtn = document.getElementById("openDrawer");
       const closeDrawerBtn = document.getElementById("closeDrawer");
+      const guestBannerEl = document.getElementById("guestBanner");
 
       const chatEl = document.getElementById("chat");
       const formEl = document.getElementById("f");
@@ -239,6 +275,8 @@
 
       const plusBtn = document.getElementById("plusBtn");
       const plusPopover = document.getElementById("plusPopover");
+      const imageModeBtn = document.getElementById("imageModeBtn");
+      const imageModeBadge = document.getElementById("imageModeBadge");
       const skillMenuBtn = document.getElementById("skillMenuBtn");
       const skillPickerBox = document.getElementById("skillPickerBox");
       const skillFileInput = document.getElementById("skillFileInput");
@@ -261,32 +299,27 @@
       let activeSessionId = null;
       let selectedSessionIdForMenu = null;
       let selectedBotMessageText = "";
+      let isGuestReadOnly = false;
       let privateLinkBlocked = false;
+      let isImageMode = false;
       let cancelPendingLongPress = null;
-
       let cachedSkills = [];
       let selectedSkillForSend = null;
       let activeInjectedSkill = null;
-          function showToast(msg) {
+
+      function showToast(msg) {
         if (!toastEl) return;
         toastEl.textContent = msg;
         toastEl.classList.add("show");
         clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => {
-          toastEl.classList.remove("show");
-        }, 2400);
+        showToast._timer = setTimeout(() => toastEl.classList.remove("show"), 2400);
       }
-
-      window.addEventListener("error", (event) => {
-        showToast("JS Error: " + (event.message || "unknown error"));
-      });
 
       function setStatusLabel(label, dotMode) {
         if (stEl) stEl.textContent = label;
         if (statusDotEl) {
           statusDotEl.classList.remove("online", "offline");
-          if (dotMode === "online") statusDotEl.classList.add("online");
-          else if (dotMode === "offline") statusDotEl.classList.add("offline");
+          if (dotMode) statusDotEl.classList.add(dotMode);
         }
       }
 
@@ -295,579 +328,62 @@
         return mode === "private" ? "private" : "public";
       }
 
-      function loadCachedSkills() {
-        try {
-          const raw = localStorage.getItem(STORAGE_SKILLS_CACHE_KEY);
-          const parsed = raw ? JSON.parse(raw) : [];
-          cachedSkills = Array.isArray(parsed) ? parsed : [];
-        } catch (_) {
-          cachedSkills = [];
+      function setGuestMode(enabled) {
+        isGuestReadOnly = Boolean(enabled);
+        if (guestBannerEl) guestBannerEl.classList.toggle("show", isGuestReadOnly);
+        if (inpEl) {
+          inpEl.disabled = isGuestReadOnly;
+          inpEl.placeholder = isGuestReadOnly ? "Mode tamu (hanya baca)" : "Ketik pesanmu";
         }
+        if (btnEl) btnEl.disabled = isGuestReadOnly;
+        if (plusBtn) plusBtn.disabled = isGuestReadOnly;
       }
 
-      function saveCachedSkills() {
-        localStorage.setItem(STORAGE_SKILLS_CACHE_KEY, JSON.stringify(cachedSkills));
-      }
-
-      function hasPlayskillExtension(fileName) {
-        return String(fileName || "").toLowerCase().endsWith(".playskill");
-      }
-
-      function parsePlayskillContent(fileName, rawContent) {
-        const baseTitle = String(fileName || "custom.playskill").replace(/\.playskill$/i, "").trim() || "custom_skill";
-        let parsedObj = null;
-        try {
-          parsedObj = JSON.parse(rawContent);
-        } catch (_) {
-          parsedObj = null;
+      function setImageMode(enabled) {
+        isImageMode = Boolean(enabled);
+        if (imageModeBadge) {
+          imageModeBadge.textContent = isImageMode ? "ON" : "OFF";
+          imageModeBadge.classList.toggle("on", isImageMode);
         }
-        if (parsedObj && typeof parsedObj === "object") {
-          const name = String(parsedObj.nama || parsedObj.name || baseTitle).trim();
-          const triggers = Array.isArray(parsedObj.pemicu)
-            ? parsedObj.pemicu
-            : Array.isArray(parsedObj.triggers)
-            ? parsedObj.triggers
-            : [];
-          const instruction = String(
-            parsedObj.instruksi_ai || parsedObj.instruksi || parsedObj.instruction || rawContent
-          ).trim();
-          const action = String(parsedObj.aksi || parsedObj.action || "").trim();
-          return { fileName, name, triggers, instruction, action };
-        }
-        return {
-          fileName,
-          name: baseTitle,
-          triggers: [],
-          instruction: String(rawContent || "").trim(),
-          action: ""
-        };
+        showToast(isImageMode ? "Mode gambar aktif" : "Mode chat aktif");
       }
 
-      function refreshSkillUi() {
-        if (cachedSkillListEl) {
-          cachedSkillListEl.innerHTML = "";
-          cachedSkills.forEach((sk, idx) => {
-            const b = document.createElement("button");
-            b.type = "button";
-            const isSel = selectedSkillForSend && selectedSkillForSend.fileName === sk.fileName;
-            b.className = "skill-cached-btn" + (isSel ? " selected" : "");
-            b.textContent = `${idx + 1}. ${sk.name} (${sk.fileName})`;
-            b.addEventListener("click", () => {
-              selectedSkillForSend = sk;
-              refreshSkillUi();
-            });
-            cachedSkillListEl.appendChild(b);
-          });
-        }
-        if (selectedSkillInfoEl) {
-          if (selectedSkillForSend) {
-            selectedSkillInfoEl.textContent =
-              `Dipilih: ${selectedSkillForSend.fileName} (siap dikirim)`;
-          } else if (activeInjectedSkill) {
-            selectedSkillInfoEl.textContent =
-              `Skill aktif: ${activeInjectedSkill.name} (${activeInjectedSkill.action || "teks"})`;
-          } else {
-            selectedSkillInfoEl.textContent = "Mode normal (tidak ada skill aktif)";
-          }
-        }
-      }
-
-      function closePlusPopover() {
-        if (plusPopover) {
-          plusPopover.classList.remove("open");
-          plusPopover.setAttribute("aria-hidden", "true");
-        }
-        if (skillPickerBox) {
-          skillPickerBox.classList.remove("open");
-        }
-      }
-
-      function closeMsgActionMenu() {
-        selectedBotMessageText = "";
-        if (msgActionMenuEl) {
-          msgActionMenuEl.classList.remove("show");
-          msgActionMenuEl.setAttribute("aria-hidden", "true");
-        }
-      }
-
-      function closeHistoryActionMenu() {
-        selectedSessionIdForMenu = null;
-        if (actionMenuEl) {
-          actionMenuEl.classList.remove("show");
-          actionMenuEl.setAttribute("aria-hidden", "true");
-        }
-      }
-
-      function setDrawerOpen(isOpen) {
-        if (drawerEl) drawerEl.classList.toggle("open", isOpen);
-        if (backdropEl) backdropEl.classList.toggle("show", isOpen);
-        if (!isOpen) {
-          closeHistoryActionMenu();
-          closeMsgActionMenu();
-          closePlusPopover();
-        }
-      }
-
-      if (openDrawerBtn) {
-        openDrawerBtn.addEventListener("click", (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          setDrawerOpen(!(drawerEl && drawerEl.classList.contains("open")));
-        });
-      }
-
-      if (closeDrawerBtn) {
-        closeDrawerBtn.addEventListener("click", (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          setDrawerOpen(false);
-        });
-      }
-
-      if (backdropEl) {
-        backdropEl.addEventListener("click", () => setDrawerOpen(false));
-      }
-
-      if (plusBtn) {
-        plusBtn.addEventListener("click", (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          if (!plusPopover) return;
-          const willOpen = !plusPopover.classList.contains("open");
-          plusPopover.classList.toggle("open", willOpen);
-          plusPopover.setAttribute("aria-hidden", willOpen ? "false" : "true");
-          if (!willOpen && skillPickerBox) {
-            skillPickerBox.classList.remove("open");
-          }
-        });
-      }
-
-      if (skillMenuBtn) {
-        skillMenuBtn.addEventListener("click", (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          if (skillPickerBox) {
-            skillPickerBox.classList.toggle("open");
-            refreshSkillUi();
-          }
-        });
-      }
-
-      if (disableSkillBtn) {
-        disableSkillBtn.addEventListener("click", (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          activeInjectedSkill = null;
-          selectedSkillForSend = null;
-          refreshSkillUi();
-          closePlusPopover();
-          showToast("Skill dinonaktifkan — kembali ke chat biasa");
-        });
-      }
-
-      if (chooseSkillFileBtn && skillFileInput) {
-        chooseSkillFileBtn.addEventListener("click", (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          skillFileInput.click();
-        });
-
-        skillFileInput.addEventListener("change", async () => {
-          const file = skillFileInput.files && skillFileInput.files[0];
-          skillFileInput.value = "";
-          if (!file) return;
-
-          if (!hasPlayskillExtension(file.name)) {
-            showToast("File ditolak: harus berakhiran .playskill");
-            return;
-          }
-
-          const content = await file.text();
-          const parsed = parsePlayskillContent(file.name, content);
-          cachedSkills = cachedSkills.filter((item) => item.fileName !== parsed.fileName);
-          cachedSkills.unshift(parsed);
-          selectedSkillForSend = parsed;
-          saveCachedSkills();
-          refreshSkillUi();
-          showToast(`Skill dimuat: ${parsed.fileName}`);
-        });
-      }
-
-      function matchSkillTrigger(skill, text) {
-        if (!skill || !Array.isArray(skill.triggers) || !skill.triggers.length) return false;
-        const lower = String(text || "").toLowerCase().trim();
-        return skill.triggers.some((t) => {
-          const trig = String(t || "").toLowerCase().trim();
-          return trig && (lower.startsWith(trig) || lower.includes(trig));
-        });
-      }
-
-      function extractPromptTopic(text, triggers, fallbackLabel) {
-        let cleaned = String(text || "").trim();
-        const lower = cleaned.toLowerCase();
-        for (const t of triggers || []) {
-          const trig = String(t || "").toLowerCase().trim();
-          if (trig && lower.startsWith(trig)) {
-            cleaned = cleaned.slice(trig.length).trim();
-            break;
-          }
-        }
-        return cleaned || fallbackLabel;
-      }
-
-      function attachImageToBubble(bubble, dataUrl, altText) {
-        if (!bubble || !dataUrl) return;
-        const wrap = document.createElement("div");
-        wrap.style.marginTop = "8px";
-        const img = document.createElement("img");
-        img.src = dataUrl;
-        img.alt = altText;
-        img.style.width = "100%";
-        img.style.maxWidth = "320px";
-        img.style.borderRadius = "8px";
-        img.style.display = "block";
-        wrap.appendChild(img);
-        bubble.appendChild(wrap);
-        chatEl.scrollTop = chatEl.scrollHeight;
-      }
-
-      function renderCanvasImage(topicText) {
-        const canvas = document.createElement("canvas");
-        canvas.width = 480;
-        canvas.height = 300;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return null;
-
-        const isCat = /kucing|cat/i.test(topicText);
-        const bg = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-        bg.addColorStop(0, "#1c2541");
-        bg.addColorStop(1, "#3a506b");
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.fillStyle = "rgba(255,255,255,0.08)";
-        ctx.beginPath();
-        ctx.arc(90, 72, 44, 0, Math.PI * 2);
-        ctx.arc(395, 215, 56, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (isCat) {
-          ctx.fillStyle = "#f4a261";
-          ctx.beginPath();
-          ctx.moveTo(185, 115);
-          ctx.lineTo(165, 62);
-          ctx.lineTo(215, 95);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.moveTo(295, 115);
-          ctx.lineTo(315, 62);
-          ctx.lineTo(265, 95);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.ellipse(240, 145, 72, 58, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = "#141821";
-          ctx.beginPath();
-          ctx.arc(214, 140, 8, 0, Math.PI * 2);
-          ctx.arc(266, 140, 8, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = "#ffffff";
-          ctx.beginPath();
-          ctx.arc(217, 137, 3, 0, Math.PI * 2);
-          ctx.arc(269, 137, 3, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = "rgba(255,125,150,0.55)";
-          ctx.beginPath();
-          ctx.arc(195, 154, 10, 0, Math.PI * 2);
-          ctx.arc(285, 154, 10, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = "#6ea8fe";
-          ctx.beginPath();
-          ctx.arc(240, 135, 48, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        ctx.fillStyle = "rgba(10,14,23,0.65)";
-        ctx.fillRect(20, 232, canvas.width - 40, 44);
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 15px sans-serif";
-        ctx.fillText(topicText.slice(0, 44), 32, 259);
-
-        return canvas.toDataURL("image/png");
-      }
-
-      async function generateWebAudioWavUrl(topicText) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return null;
-        const sampleRate = 22050;
-        const durationSec = 1.6;
-        const totalSamples = Math.floor(sampleRate * durationSec);
-        const samples = new Float32Array(totalSamples);
-
-        let seed = 0;
-        for (let i = 0; i < topicText.length; i++) {
-          seed = (seed * 31 + topicText.charCodeAt(i)) % 997;
-        }
-        const baseFreq = 220 + (seed % 260);
-        const notes = [1, 1.25, 1.5, 1.333];
-
-        for (let i = 0; i < totalSamples; i++) {
-          const t = i / sampleRate;
-          const noteIdx = Math.min(notes.length - 1, Math.floor(t / (durationSec / notes.length)));
-          const freq = baseFreq * notes[noteIdx];
-          const env = Math.min(1, (i % Math.floor(sampleRate * 0.4)) / 400) * (1 - t / durationSec);
-          samples[i] = Math.sin(2 * Math.PI * freq * t) * 0.35 * Math.max(0, env);
-        }
-
-        const buffer = new ArrayBuffer(44 + totalSamples * 2);
-        const view = new DataView(buffer);
-        const writeStr = (off, str) => {
-          for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
-        };
-        writeStr(0, "RIFF");
-        view.setUint32(4, 36 + totalSamples * 2, true);
-        writeStr(8, "WAVE");
-        writeStr(12, "fmt ");
-        view.setUint32(16, 16, true);
-        view.setUint16(20, 1, true);
-        view.setUint16(22, 1, true);
-        view.setUint32(24, sampleRate, true);
-        view.setUint32(28, sampleRate * 2, true);
-        view.setUint16(32, 2, true);
-        view.setUint16(34, 16, true);
-        writeStr(36, "data");
-        view.setUint32(40, totalSamples * 2, true);
-
-        let offset = 44;
-        for (let i = 0; i < totalSamples; i++) {
-          const s = Math.max(-1, Math.min(1, samples[i]));
-          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-          offset += 2;
-        }
-
-        const blob = new Blob([buffer], { type: "audio/wav" });
-        return URL.createObjectURL(blob);
-      }
-
-      function attachAudioToBubble(bubble, audioUrl) {
-        if (!bubble || !audioUrl) return;
-        const wrap = document.createElement("div");
-        wrap.style.marginTop = "8px";
-        const audio = document.createElement("audio");
-        audio.src = audioUrl;
-        audio.controls = true;
-        audio.autoplay = true;
-        audio.style.width = "100%";
-        audio.style.maxWidth = "320px";
-        wrap.appendChild(audio);
-        bubble.appendChild(wrap);
-        chatEl.scrollTop = chatEl.scrollHeight;
-      }
-
-      async function renderCanvasClip(topicText, mode3d, durationMs = 2500) {
-        const canvas = document.createElement("canvas");
-        canvas.width = 480;
-        canvas.height = 270;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return null;
-
-        const hasRecorder = typeof MediaRecorder !== "undefined" && typeof canvas.captureStream === "function";
-        let recorder = null;
-        let stream = null;
-        const chunks = [];
-        let chosenMime = "";
-
-        if (hasRecorder) {
-          const mimeCandidates = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
-          chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
-          stream = canvas.captureStream(30);
-          recorder = chosenMime
-            ? new MediaRecorder(stream, { mimeType: chosenMime })
-            : new MediaRecorder(stream);
-          recorder.ondataavailable = (ev) => {
-            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-          };
-          recorder.start();
-        }
-
-        const vertices = [
-          [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
-          [-1, -1, 1],  [1, -1, 1],  [1, 1, 1],  [-1, 1, 1]
-        ];
-        const edges = [
-          [0, 1], [1, 2], [2, 3], [3, 0],
-          [4, 5], [5, 6], [6, 7], [7, 4],
-          [0, 4], [1, 5], [2, 6], [3, 7]
-        ];
-
-        const startTime = performance.now();
-        await new Promise((resolve) => {
-          function drawFrame(now) {
-            const elapsed = now - startTime;
-            const t = elapsed * 0.002;
-            const progress = Math.min(1, elapsed / durationMs);
-
-            const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-            grad.addColorStop(0, mode3d ? "#0b1021" : "#101624");
-            grad.addColorStop(1, mode3d ? "#241744" : "#3a1c3b");
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            if (mode3d) {
-              const cx = canvas.width / 2;
-              const cy = canvas.height / 2 - 8;
-              const size = 56;
-              const fov = 260;
-              const cosX = Math.cos(t), sinX = Math.sin(t);
-              const cosY = Math.cos(t * 1.25), sinY = Math.sin(t * 1.25);
-
-              const projected = vertices.map(([x, y, z]) => {
-                let vx = x * size, vy = y * size, vz = z * size;
-                let y1 = vy * cosX - vz * sinX;
-                let z1 = vy * sinX + vz * cosX;
-                let x2 = vx * cosY + z1 * sinY;
-                let z2 = -vx * sinY + z1 * cosY;
-                const scale = fov / (fov + z2 + 150);
-                return [cx + x2 * scale, cy + y1 * scale];
-              });
-
-              ctx.strokeStyle = "#7dd3fc";
-              ctx.lineWidth = 2.2;
-              edges.forEach(([a, b]) => {
-                ctx.beginPath();
-                ctx.moveTo(projected[a][0], projected[a][1]);
-                ctx.lineTo(projected[b][0], projected[b][1]);
-                ctx.stroke();
-              });
-            } else {
-              for (let i = 0; i < 10; i++) {
-                const px = ((i * 57 + elapsed * 0.11) % (canvas.width - 30)) + 15;
-                const py = 65 + Math.sin(t * 2 + i) * 45 + (i % 3) * 28;
-                ctx.fillStyle = i % 2 === 0 ? "rgba(110,168,254,0.45)" : "rgba(255,138,101,0.45)";
-                ctx.beginPath();
-                ctx.arc(px, py, 10 + (i % 3) * 4, 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
-
-            ctx.fillStyle = "rgba(255,255,255,0.82)";
-            ctx.font = "bold 12px sans-serif";
-            ctx.fillText(mode3d ? "PLAYSES 3D ANIMATION" : "PLAYSES VIDEO RENDER", 18, 26);
-
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "bold 16px sans-serif";
-            ctx.fillText(topicText.slice(0, 42), 18, canvas.height - 34);
-
-            ctx.fillStyle = "rgba(255,255,255,0.22)";
-            ctx.fillRect(18, canvas.height - 20, canvas.width - 36, 7);
-            ctx.fillStyle = "#6ea8fe";
-            ctx.fillRect(18, canvas.height - 20, (canvas.width - 36) * progress, 7);
-
-            if (elapsed < durationMs) {
-              requestAnimationFrame(drawFrame);
-            } else {
-              resolve();
-            }
-          }
-          requestAnimationFrame(drawFrame);
-        });
-
-        if (recorder && stream) {
-          const stopped = new Promise((resolve) => {
-            recorder.onstop = () => {
-              const blob = new Blob(chunks, { type: chosenMime || "video/webm" });
-              resolve({ kind: "video", url: URL.createObjectURL(blob) });
-            };
-          });
-          recorder.stop();
-          stream.getTracks().forEach((tr) => tr.stop());
-          return await stopped;
-        }
-
-        return { kind: "image", url: canvas.toDataURL("image/png") };
-      }
-
-      function attachClipToBubble(bubble, clip, altText) {
-        if (!bubble || !clip || !clip.url) return;
-        if (clip.kind === "video") {
-          const wrap = document.createElement("div");
-          wrap.style.marginTop = "8px";
-          const vid = document.createElement("video");
-          vid.src = clip.url;
-          vid.controls = true;
-          vid.autoplay = true;
-          vid.loop = true;
-          vid.playsInline = true;
-          vid.style.width = "100%";
-          vid.style.maxWidth = "320px";
-          vid.style.borderRadius = "8px";
-          vid.style.display = "block";
-          wrap.appendChild(vid);
-          bubble.appendChild(wrap);
-          chatEl.scrollTop = chatEl.scrollHeight;
-        } else {
-          attachImageToBubble(bubble, clip.url, altText);
-        }
-     }
-          function generateRandomChatCode() {
-        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-        let out = "";
-        for (let i = 0; i < 12; i++) {
-          out += chars.charAt(Math.floor(Math.random() * chars.length));
-        }
-        return out;
-      }
-
-      function encodeSessionToBase64(sessionObj) {
+      function encodeSessionToBase64(sessionObj, mode) {
         const payload = {
+          mode: mode === "private" ? "private" : "public",
           t: sessionObj.title || "New Chat",
           m: Array.isArray(sessionObj.messages)
             ? sessionObj.messages.map((item) => ({
                 cls: item.cls === "user" ? "user" : "bot",
-                text: String(item.text || "")
+                text: String(item.text || ""),
+                img: item.img || ""
               }))
             : []
         };
-        const jsonStr = JSON.stringify(payload);
-        const bytes = new TextEncoder().encode(jsonStr);
+        const bytes = new TextEncoder().encode(JSON.stringify(payload));
         let binary = "";
-        for (let i = 0; i < bytes.length; i++) {
-          binary += String.fromCharCode(bytes[i]);
-        }
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
         return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       }
 
       function decodeSessionFromBase64(encodedStr) {
         if (!encodedStr) return null;
         try {
-          let base64 = encodedStr.replace(/-/g, "+").replace(/_/g, "/");
-          while (base64.length % 4) {
-            base64 += "=";
-          }
-          const binary = atob(base64);
+          let b64 = encodedStr.replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4) b64 += "=";
+          const binary = atob(b64);
           const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) {
-            bytes[i] = binary.charCodeAt(i);
-          }
-          const jsonStr = new TextDecoder().decode(bytes);
-          const parsed = JSON.parse(jsonStr);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          const parsed = JSON.parse(new TextDecoder().decode(bytes));
           if (!parsed || !Array.isArray(parsed.m)) return null;
           return {
-            title: typeof parsed.t === "string" && parsed.t.trim() ? parsed.t.trim() : "Shared Chat",
-            messages: parsed.m
-              .filter((item) => item && typeof item.text === "string")
-              .map((item) => ({
-                cls: item.cls === "user" ? "user" : "bot",
-                text: item.text
-              }))
+            mode: parsed.mode === "private" ? "private" : "public",
+            title: String(parsed.t || "Shared Chat"),
+            messages: parsed.m.map((item) => ({
+              cls: item.cls === "user" ? "user" : "bot",
+              text: String(item.text || ""),
+              img: String(item.img || "")
+            }))
           };
         } catch (_) {
           return null;
@@ -879,9 +395,6 @@
           const raw = localStorage.getItem(STORAGE_SESSIONS_KEY);
           const parsed = raw ? JSON.parse(raw) : [];
           sessions = Array.isArray(parsed) ? parsed : [];
-          sessions.forEach((s) => {
-            if (!s.shareCode) s.shareCode = generateRandomChatCode();
-          });
         } catch (_) {
           sessions = [];
         }
@@ -891,471 +404,278 @@
         localStorage.setItem(STORAGE_SESSIONS_KEY, JSON.stringify(sessions));
       }
 
-      function generateSessionId() {
-        return "sess_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-      }
-
-      function buildTitleFromMessage(text) {
-        const clean = text.trim().replace(/\s+/g, " ");
-        if (!clean) return "New Chat";
-        return clean.length > 32 ? clean.slice(0, 32).trim() + "..." : clean;
-      }
-
       function getActiveSession() {
-        if (!activeSessionId) return null;
         return sessions.find((s) => s.id === activeSessionId) || null;
       }
 
-      function buildShareUrl(session) {
-        const encoded = encodeSessionToBase64(session);
-        return `${SHARE_BASE_URL}?s=${encodeURIComponent(encoded)}`;
+      function openHistoryMenuAt(sessionId, x, y, anchorEl) {
+        if (!actionMenuEl) return;
+        selectedSessionIdForMenu = sessionId;
+        const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
+        const left = Math.min(window.innerWidth - 150, Math.max(12, x || (rect ? rect.right - 120 : 24)));
+        const top = Math.min(window.innerHeight - 130, Math.max(12, y || (rect ? rect.bottom + 4 : 120)));
+        actionMenuEl.style.left = left + "px";
+        actionMenuEl.style.top = top + "px";
+        actionMenuEl.classList.add("show");
+        actionMenuEl.setAttribute("aria-hidden", "false");
       }
 
-      function updateUrlForSession(session) {
-        try {
-          const url = new URL(window.location.href);
-          if (session && session.shareCode) {
-            url.searchParams.set("chat", session.shareCode);
-          } else {
-            url.searchParams.delete("chat");
-            url.searchParams.delete("s");
-          }
-          window.history.replaceState({}, "", url.toString());
-        } catch (_) {}
-      }
-
-      function createNewSessionWithFirstMessage(userText) {
-        privateLinkBlocked = false;
-        const newSession = {
-          id: generateSessionId(),
-          shareCode: generateRandomChatCode(),
-          title: buildTitleFromMessage(userText),
-          createdAt: Date.now(),
-          messages: []
-        };
-        sessions.unshift(newSession);
-        activeSessionId = newSession.id;
-        saveSessions();
-        updateUrlForSession(newSession);
-        return newSession;
-      }
-
-      function setMessageBubbleContent(el, text) {
-        if (!el) return;
-        el.innerHTML = "";
-        const marker = "discord community";
-        const markerIdx = text.indexOf(marker);
-
-        if (text.startsWith("Sorry, there is a problem with the server") && markerIdx !== -1) {
-          const beforeAndMarker = text.slice(0, markerIdx + marker.length);
-          const afterMarker = text.slice(markerIdx + marker.length);
-
-          el.appendChild(document.createTextNode(beforeAndMarker + " "));
-
-          const linkEl = document.createElement("a");
-          linkEl.href = DISCORD_INVITE_URL;
-          linkEl.textContent = DISCORD_INVITE_URL;
-          linkEl.target = "_blank";
-          linkEl.rel = "noopener noreferrer";
-          linkEl.style.color = "#6ea8fe";
-          linkEl.style.textDecoration = "underline";
-          linkEl.style.wordBreak = "break-all";
-          el.appendChild(linkEl);
-
-          if (afterMarker) {
-            el.appendChild(document.createTextNode(afterMarker));
-          }
-          return;
-        }
-        el.textContent = text;
-      }
-
-      async function copyToClipboard(text) {
-        if (!text) return false;
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(text);
-            return true;
-          }
-        } catch (_) {}
-        try {
-          const helper = document.createElement("textarea");
-          helper.value = text;
-          helper.style.position = "fixed";
-          helper.style.opacity = "0";
-          document.body.appendChild(helper);
-          helper.select();
-          document.execCommand("copy");
-          document.body.removeChild(helper);
-          return true;
-        } catch (_) {
-          return false;
+      function closeHistoryActionMenu() {
+        selectedSessionIdForMenu = null;
+        if (actionMenuEl) {
+          actionMenuEl.classList.remove("show");
+          actionMenuEl.setAttribute("aria-hidden", "true");
         }
       }
-
-      function openMsgActionMenu(text, x, y, anchorEl) {
-        if (!msgActionMenuEl || !text) return;
-        selectedBotMessageText = text;
-        let posX = typeof x === "number" && x > 0 ? x : 24;
-        let posY = typeof y === "number" && y > 0 ? y : 120;
-        if ((!x || !y) && anchorEl) {
-          const rect = anchorEl.getBoundingClientRect();
-          posX = rect.left + 10;
-          posY = rect.bottom + 6;
-        }
-        const maxX = Math.max(12, window.innerWidth - 150);
-        const maxY = Math.max(12, window.innerHeight - 70);
-        msgActionMenuEl.style.left = Math.min(posX, maxX) + "px";
-        msgActionMenuEl.style.top = Math.min(posY, maxY) + "px";
-        msgActionMenuEl.classList.add("show");
-        msgActionMenuEl.setAttribute("aria-hidden", "false");
-      }
-
-      function renderMessageBubble(cls, text) {
+            function renderMessageBubble(cls, text, imgSrc) {
         const bubble = document.createElement("div");
         bubble.className = "msg " + (cls === "user" ? "user" : "bot");
-        bubble.dataset.rawText = text;
+        bubble.dataset.rawText = text || "";
 
         const textEl = document.createElement("div");
-        setMessageBubbleContent(textEl, text);
+        textEl.textContent = text || "";
         bubble.appendChild(textEl);
 
-        bubble.addEventListener("contextmenu", (ev) => {
-          ev.preventDefault();
-          const currentText = bubble.dataset.rawText || textEl.textContent || "";
-          openMsgActionMenu(currentText, ev.clientX, ev.clientY, bubble);
-        });
-
-        bubble.addEventListener("touchstart", (ev) => {
-          if (cancelPendingLongPress) cancelPendingLongPress();
-          const touch = ev.touches && ev.touches[0];
-          const tx = touch ? touch.clientX : 24;
-          const ty = touch ? touch.clientY : 120;
-          const timer = setTimeout(() => {
-            const currentText = bubble.dataset.rawText || textEl.textContent || "";
-            openMsgActionMenu(currentText, tx, ty, bubble);
-          }, LONG_PRESS_DURATION_MS);
-          cancelPendingLongPress = () => clearTimeout(timer);
-        }, { passive: true });
-
-        bubble.addEventListener("touchend", () => {
-          if (cancelPendingLongPress) {
-            cancelPendingLongPress();
-            cancelPendingLongPress = null;
-          }
-        });
-
-        bubble.addEventListener("touchmove", () => {
-          if (cancelPendingLongPress) {
-            cancelPendingLongPress();
-            cancelPendingLongPress = null;
-          }
-        }, { passive: true });
-
+        if (imgSrc) {
+          const img = document.createElement("img");
+          img.src = imgSrc;
+          img.alt = "Hasil gambar Playses AI";
+          img.style.maxWidth = "280px";
+          img.style.borderRadius = "8px";
+          img.style.marginTop = "8px";
+          bubble.appendChild(img);
+        }
         chatEl.appendChild(bubble);
         chatEl.scrollTop = chatEl.scrollHeight;
         return { bubble, textEl };
       }
 
-      function addMessage(cls, text, save = true) {
-        const rendered = renderMessageBubble(cls, text);
-        if (save) {
-          let sess = getActiveSession();
-          if (!sess) {
-            sess = createNewSessionWithFirstMessage(text);
-          }
-          sess.messages.push({ cls: cls === "user" ? "user" : "bot", text });
-          saveSessions();
-          renderHistoryList();
-        }
-        return rendered;
-      }
-
       function renderActiveSession() {
-        if (!chatEl) return;
         chatEl.innerHTML = "";
         const sess = getActiveSession();
-        if (!sess || !Array.isArray(sess.messages)) return;
-        sess.messages.forEach((m) => {
-          renderMessageBubble(m.cls, m.text);
-        });
+        if (!sess) return;
+        (sess.messages || []).forEach((m) => renderMessageBubble(m.cls, m.text, m.img));
       }
 
       function renderHistoryList() {
-        if (!historyListEl) return;
         Array.from(historyListEl.querySelectorAll(".history-item")).forEach((el) => el.remove());
         sessions.forEach((sess) => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "history-item" + (sess.id === activeSessionId ? " active" : "");
           btn.textContent = sess.title || "New Chat";
+
           btn.addEventListener("click", () => {
             privateLinkBlocked = false;
+            setGuestMode(false);
             activeSessionId = sess.id;
-            saveSessions();
-            updateUrlForSession(sess);
             renderHistoryList();
             renderActiveSession();
-            setDrawerOpen(false);
+            drawerEl.classList.remove("open");
+            backdropEl.classList.remove("show");
           });
+
           btn.addEventListener("contextmenu", (ev) => {
             ev.preventDefault();
-            selectedSessionIdForMenu = sess.id;
-            if (actionMenuEl) {
-              actionMenuEl.classList.add("show");
-              actionMenuEl.setAttribute("aria-hidden", "false");
-            }
+            openHistoryMenuAt(sess.id, ev.clientX, ev.clientY, btn);
           });
+
+          btn.addEventListener("touchstart", (ev) => {
+            const t = ev.touches && ev.touches[0];
+            const timer = setTimeout(() => {
+              openHistoryMenuAt(sess.id, t ? t.clientX : 40, t ? t.clientY : 140, btn);
+            }, LONG_PRESS_DURATION_MS);
+            cancelPendingLongPress = () => clearTimeout(timer);
+          }, { passive: true });
+
+          btn.addEventListener("touchend", () => {
+            if (cancelPendingLongPress) cancelPendingLongPress();
+          });
+
           historyListEl.appendChild(btn);
         });
       }
 
-      if (newChatBtn) {
-        newChatBtn.addEventListener("click", () => {
-          privateLinkBlocked = false;
-          activeSessionId = null;
-          updateUrlForSession(null);
-          renderHistoryList();
-          if (chatEl) {
-            chatEl.innerHTML = "";
-            const g = DUMMY_GREETINGS[Math.floor(Math.random() * DUMMY_GREETINGS.length)];
-            renderMessageBubble("bot", g);
-          }
-          setDrawerOpen(false);
-        });
-      }
+      openDrawerBtn.addEventListener("click", () => {
+        drawerEl.classList.add("open");
+        backdropEl.classList.add("show");
+      });
+      closeDrawerBtn.addEventListener("click", () => {
+        drawerEl.classList.remove("open");
+        backdropEl.classList.remove("show");
+        closeHistoryActionMenu();
+      });
+      backdropEl.addEventListener("click", () => {
+        drawerEl.classList.remove("open");
+        backdropEl.classList.remove("show");
+        closeHistoryActionMenu();
+      });
 
-      if (copyMsgBtn) {
-        copyMsgBtn.addEventListener("click", async () => {
-          const ok = await copyToClipboard(selectedBotMessageText);
-          showToast(ok ? "Copied" : "Copy failed");
-          closeMsgActionMenu();
-        });
-      }
+      plusBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        plusPopover.classList.toggle("open");
+      });
+      imageModeBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        setImageMode(!isImageMode);
+        plusPopover.classList.remove("open");
+      });
 
-      if (renameHistoryBtn) {
-        renameHistoryBtn.addEventListener("click", () => {
-          const target = sessions.find((s) => s.id === selectedSessionIdForMenu);
-          closeHistoryActionMenu();
-          if (!target) return;
-          const next = prompt("Rename", target.title || "New Chat");
-          if (next && next.trim()) {
-            target.title = next.trim();
-            saveSessions();
-            renderHistoryList();
-          }
-        });
-      }
-
-      if (shareHistoryBtn) {
-        shareHistoryBtn.addEventListener("click", async () => {
-          const target = sessions.find((s) => s.id === selectedSessionIdForMenu);
-          closeHistoryActionMenu();
-          if (!target) return;
-          if (getShareMode() === "private") {
-            showToast(PRIVATE_LINK_TEXT);
-            return;
-          }
-          const ok = await copyToClipboard(buildShareUrl(target));
-          showToast(ok ? "Link copied" : "Copy failed");
-        });
-      }
-
-      if (deleteHistoryBtn) {
-        deleteHistoryBtn.addEventListener("click", () => {
-          const id = selectedSessionIdForMenu;
-          closeHistoryActionMenu();
-          if (!id) return;
-          sessions = sessions.filter((s) => s.id !== id);
-          if (activeSessionId === id) {
-            activeSessionId = sessions[0] ? sessions[0].id : null;
-            updateUrlForSession(getActiveSession());
-            renderActiveSession();
-          }
+      renameHistoryBtn.addEventListener("click", () => {
+        const target = sessions.find((s) => s.id === selectedSessionIdForMenu);
+        closeHistoryActionMenu();
+        if (!target) return;
+        const next = prompt("Rename", target.title || "New Chat");
+        if (next && next.trim()) {
+          target.title = next.trim();
           saveSessions();
           renderHistoryList();
-        });
-      }
-
-      document.addEventListener("click", (ev) => {
-        if (!ev.target.closest("#msgActionMenu")) closeMsgActionMenu();
-        if (!ev.target.closest("#historyActionMenu") && !ev.target.closest(".history-item")) {
-          closeHistoryActionMenu();
-        }
-        if (
-          !ev.target.closest("#plusPopover") &&
-          !ev.target.closest("#plusBtn")
-        ) {
-          closePlusPopover();
         }
       });
 
-      function buildPayloadMessageWithActiveSkill(rawUserMsg) {
-        if (!activeInjectedSkill || !activeInjectedSkill.instruction) {
-          return rawUserMsg;
+      shareHistoryBtn.addEventListener("click", async () => {
+        const target = sessions.find((s) => s.id === selectedSessionIdForMenu);
+        closeHistoryActionMenu();
+        if (!target) return;
+        const mode = getShareMode();
+        if (mode === "private") {
+          showToast(PRIVATE_LINK_TEXT);
+          return;
         }
-        return (
-          `[Instruksi Skill: ${activeInjectedSkill.name}]\n` +
-          `${activeInjectedSkill.instruction}\n\n` +
-          `[Pesan User]\n${rawUserMsg}`
-        );
-      }
+        const encoded = encodeSessionToBase64(target, mode);
+        const link = `${SHARE_BASE_URL}?s=${encodeURIComponent(encoded)}`;
+        try { await navigator.clipboard.writeText(link); } catch (_) {}
+        showToast("Link copied");
+      });
 
-      if (formEl && inpEl) {
-        formEl.addEventListener("submit", async (ev) => {
-          ev.preventDefault();
-          const msg = (inpEl.value || "").trim();
+      deleteHistoryBtn.addEventListener("click", () => {
+        const id = selectedSessionIdForMenu;
+        closeHistoryActionMenu();
+        sessions = sessions.filter((s) => s.id !== id);
+        if (activeSessionId === id) activeSessionId = sessions[0] ? sessions[0].id : null;
+        saveSessions();
+        renderHistoryList();
+        renderActiveSession();
+      });
 
-          if (selectedSkillForSend) {
-            const chosenSkill = selectedSkillForSend;
-            selectedSkillForSend = null;
-            activeInjectedSkill = chosenSkill;
-            closePlusPopover();
-            refreshSkillUi();
+      formEl.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        if (isGuestReadOnly) {
+          showToast("Mode tamu: tidak bisa mengirim pesan");
+          return;
+        }
+        const msg = (inpEl.value || "").trim();
+        if (!msg) return;
+        inpEl.value = "";
 
-            const userLabel = msg || `Mempelajari skill: ${chosenSkill.fileName}`;
-            addMessage("user", userLabel, true);
-            addMessage("bot", SKILL_LEARNED_DUMMY_TEXT, true);
-            inpEl.value = "";
-            setStatusLabel("Ready", "online");
-            return;
-          }
+        let sess = getActiveSession();
+        if (!sess) {
+          sess = { id: "s_" + Date.now(), title: msg.slice(0, 32), messages: [] };
+          sessions.unshift(sess);
+          activeSessionId = sess.id;
+        }
+        sess.messages.push({ cls: "user", text: msg });
+        saveSessions();
+        renderHistoryList();
+        renderMessageBubble("user", msg);
 
-          if (!msg) return;
+        const useImageSignal = isImageMode;
+        if (useImageSignal) setImageMode(false);
 
-          if (privateLinkBlocked) {
-            addMessage("user", msg, false);
-            addMessage("bot", PRIVATE_LINK_TEXT, false);
-            inpEl.value = "";
-            return;
-          }
+        const botItem = renderMessageBubble("bot", useImageSignal ? "Membuat gambar..." : "");
+        setStatusLabel("Thinking...", "online");
 
-          inpEl.value = "";
-          if (btnEl) btnEl.disabled = true;
-          addMessage("user", msg, true);
+        try {
+          const payload = useImageSignal
+            ? { signal: IMAGE_SIGNAL, mode: "image", prompt: msg, history: sess.messages.slice(-CONTEXT_MESSAGE_LIMIT) }
+            : { signal: "PLAYSES_CHAT_V1", mode: "chat", message: msg, history: sess.messages.slice(-CONTEXT_MESSAGE_LIMIT) };
 
-          const botItem = renderMessageBubble("bot", "");
-          botItem.bubble.dataset.rawText = "";
-          setStatusLabel("Thinking...", "online");
+          const res = await fetch(BACKEND_STREAM_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-API-Key": API_KEY,
+              "ngrok-skip-browser-warning": "true"
+            },
+            body: JSON.stringify(payload)
+          });
 
-          if (activeInjectedSkill && matchSkillTrigger(activeInjectedSkill, msg)) {
-            const actionName = String(activeInjectedSkill.action || "").trim();
-
-            if (actionName === "buat_gambar_canvas") {
-              const topic = extractPromptTopic(msg, activeInjectedSkill.triggers, "Gambar Visual");
-              const dataUrl = renderCanvasImage(topic);
-              const replyText = `Gambar selesai dibuat: "${topic}"`;
-              botItem.bubble.dataset.rawText = replyText;
-              setMessageBubbleContent(botItem.textEl, replyText);
-              attachImageToBubble(botItem.bubble, dataUrl, topic);
-              setStatusLabel("Ready", "online");
-              if (btnEl) btnEl.disabled = false;
-              const activeSess = getActiveSession();
-              if (activeSess) {
-                activeSess.messages.push({ cls: "bot", text: replyText });
-                saveSessions();
-              }
-              return;
+          const contentType = res.headers.get("content-type") || "";
+          if (contentType.includes("application/json")) {
+            const data = await res.json();
+            if (data.type === "image" && data.image_base64) {
+              const imgUrl = `data:image/png;base64,${data.image_base64}`;
+              botItem.textEl.textContent = `Gambar: ${msg}`;
+              const img = document.createElement("img");
+              img.src = imgUrl;
+              img.style.maxWidth = "280px";
+              img.style.borderRadius = "8px";
+              img.style.marginTop = "8px";
+              botItem.bubble.appendChild(img);
+              sess.messages.push({ cls: "bot", text: `Gambar: ${msg}`, img: imgUrl });
+              saveSessions();
+            } else {
+              const reply = data.reply || "";
+              botItem.textEl.textContent = reply;
+              sess.messages.push({ cls: "bot", text: reply });
+              saveSessions();
             }
-
-            if (actionName === "buat_audio_web") {
-              const topic = extractPromptTopic(msg, activeInjectedSkill.triggers, "Audio Nada");
-              const audioUrl = await generateWebAudioWavUrl(topic);
-              const replyText = audioUrl
-                ? `Audio selesai dibuat: "${topic}"`
-                : "Browser tidak mendukung pembuatan audio Web Audio API.";
-              botItem.bubble.dataset.rawText = replyText;
-              setMessageBubbleContent(botItem.textEl, replyText);
-              if (audioUrl) attachAudioToBubble(botItem.bubble, audioUrl);
-              setStatusLabel("Ready", "online");
-              if (btnEl) btnEl.disabled = false;
-              const activeSess = getActiveSession();
-              if (activeSess) {
-                activeSess.messages.push({ cls: "bot", text: replyText });
-                saveSessions();
-              }
-              return;
-            }
-
-            if (actionName === "buat_video_canvas" || actionName === "buat_animasi_3d") {
-              const is3d = actionName === "buat_animasi_3d";
-              const topic = extractPromptTopic(
-                msg,
-                activeInjectedSkill.triggers,
-                is3d ? "Animasi 3D" : "Video Animasi"
-              );
-              setStatusLabel(is3d ? "Rendering 3D..." : "Rendering video...", "online");
-              setMessageBubbleContent(
-                botItem.textEl,
-                is3d ? `Sedang membuat animasi 3D: "${topic}"...` : `Sedang membuat video: "${topic}"...`
-              );
-              const clip = await renderCanvasClip(topic, is3d);
-              const replyText = clip
-                ? (is3d ? `Animasi 3D selesai dibuat: "${topic}"` : `Video selesai dibuat: "${topic}"`)
-                : "Browser tidak mendukung rendering canvas.";
-              botItem.bubble.dataset.rawText = replyText;
-              setMessageBubbleContent(botItem.textEl, replyText);
-              if (clip) attachClipToBubble(botItem.bubble, clip, topic);
-              setStatusLabel("Ready", "online");
-              if (btnEl) btnEl.disabled = false;
-              const activeSess = getActiveSession();
-              if (activeSess) {
-                activeSess.messages.push({ cls: "bot", text: replyText });
-                saveSessions();
-              }
-              return;
-            }
-          }
-
-          let finalReply = "";
-          try {
-            const sess = getActiveSession();
-            const history = sess && Array.isArray(sess.messages)
-              ? sess.messages.slice(-CONTEXT_MESSAGE_LIMIT)
-              : [];
-
-            const messageToSend = buildPayloadMessageWithActiveSkill(msg);
-
-            const res = await fetch(BACKEND_STREAM_URL, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "X-API-Key": API_KEY,
-                "ngrok-skip-browser-warning": "true"
-              },
-              body: JSON.stringify({
-                message: messageToSend,
-                history,
-                active_skill: activeInjectedSkill
-                  ? {
-                      name: activeInjectedSkill.name,
-                      fileName: activeInjectedSkill.fileName,
-                      action: activeInjectedSkill.action || ""
-                    }
-                  : null
-              })
-            });
-            if (!res.ok || !res.body) throw new Error(String(res.status));
-
+          } else {
             const reader = res.body.getReader();
             const decoder = new TextDecoder("utf-8");
-            let buf = "";
-
+            let fullText = "";
             while (true) {
               const { value, done } = await reader.read();
               if (done) break;
-              buf += decoder.decode(value, { stream: true });
-              const parts = buf.split("\n\n");
-              buf = parts.pop() || "";
+              fullText += decoder.decode(value, { stream: true });
+              botItem.textEl.textContent = fullText;
+            }
+            sess.messages.push({ cls: "bot", text: fullText });
+            saveSessions();
+          }
+          setStatusLabel("Ready", "online");
+        } catch (_) {
+          botItem.textEl.textContent = SERVER_UNAVAILABLE_TEXT;
+          setStatusLabel("Offline", "offline");
+        }
+      });
 
-              for (const part of parts) {
-                const line = part.split("\n").find((l) => l.startsWith("data: "));
-                if (!line) continue;
-                let evt;
-                try {
-                  evt = JSON.parse(line.slice(6).trim());
-                } catch (_) {
-                  continue;
-                }
-                if (evt.type === "status" && evt.status) {
-                  setSt
+      document.addEventListener("click", (ev) => {
+        if (!ev.target.closest("#historyActionMenu") && !ev.target.closest(".history-item")) {
+          closeHistoryActionMenu();
+        }
+        if (!ev.target.closest("#plusPopover") && !ev.target.closest("#plusBtn")) {
+          plusPopover.classList.remove("open");
+        }
+      });
+
+      loadSessions();
+      const params = new URLSearchParams(window.location.search);
+      const sharedParam = params.get("s");
+      if (sharedParam) {
+        const decoded = decodeSessionFromBase64(sharedParam);
+        if (decoded && decoded.mode === "private") {
+          privateLinkBlocked = true;
+          setGuestMode(true);
+          alert(PRIVATE_LINK_TEXT);
+          renderMessageBubble("bot", PRIVATE_LINK_TEXT);
+        } else if (decoded) {
+          const existsLocally = sessions.some((s) => s.title === decoded.title);
+          activeSessionId = "__shared__";
+          chatEl.innerHTML = "";
+          decoded.messages.forEach((m) => renderMessageBubble(m.cls, m.text, m.img));
+          setGuestMode(!existsLocally);
+        }
+      } else {
+        activeSessionId = sessions[0] ? sessions[0].id : null;
+        renderActiveSession();
+        if (!activeSessionId) {
+          renderMessageBubble("bot", DUMMY_GREETINGS[0]);
+        }
+      }
+      renderHistoryList();
+      setStatusLabel("Ready", "online");
+    })();
+  </script>
+</body>
+</html>
