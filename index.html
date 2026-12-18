@@ -496,6 +496,39 @@
         });
       }
 
+      if (newChatBtn) {
+        newChatBtn.addEventListener("click", () => {
+          privateLinkBlocked = false;
+          setGuestMode(false);
+          activeSessionId = null;
+
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("chat");
+            url.searchParams.delete("s");
+            window.history.replaceState({}, "", url.toString());
+          } catch (_) {}
+
+          renderHistoryList();
+
+          if (chatEl) {
+            chatEl.innerHTML = "";
+            const greeting =
+              DUMMY_GREETINGS[Math.floor(Math.random() * DUMMY_GREETINGS.length)];
+            renderMessageBubble("bot", greeting);
+          }
+
+          if (inpEl) {
+            inpEl.value = "";
+            inpEl.focus();
+          }
+
+          if (drawerEl) drawerEl.classList.remove("open");
+          if (backdropEl) backdropEl.classList.remove("show");
+          closeHistoryActionMenu();
+        });
+      }
+
       openDrawerBtn.addEventListener("click", () => {
         drawerEl.classList.add("open");
         backdropEl.classList.add("show");
