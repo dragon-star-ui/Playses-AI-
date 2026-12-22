@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log Update — Playses AI</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --card: #101827;
+      --border: #22314a;
+      --text: #e6edf7;
+      --muted: #9fb0c8;
+      --accent: #2563eb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+    }
+
+    /* Bar atas menempel saat scroll */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(8, 12, 20, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .close-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .topbar-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* === BLOK LOG: SALIN 1 <article class="log-card"> UNTUK VERSI BARU === */
+    .log-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .log-judul {
+      margin: 0 0 8px;
+      font-size: 17px;
+      color: #ffffff;
+    }
+
+    .log-tanggal {
+      display: inline-block;
+      font-size: 12px;
+      color: #93c5fd;
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .log-deskripsi {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .end-note {
+      text-align: center;
+      margin-top: 28px;
+      padding: 18px 14px;
+      border-top: 1px dashed var(--border);
+      color: var(--muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <!-- Tombol X selalu ikut saat scroll dan kembali ke deskripsi.html -->
+    <a class="close-btn" href="deskripsi.html" aria-label="Kembali ke deskripsi">✕</a>
+    <div class="topbar-title">Log Update Playses AI</div>
+  </header>
+
+  <main class="container">
+    <!-- [TEMPAT TAMBAH LOG BARU DI SINI - PALING ATAS JIKA MAU VERSI TERBARU DI ATAS] -->
+
+    <!-- ENTRY: v1.0.9 -->
+    <article class="log-card">
+      <div class="log-tanggal">Update pada 20 Desember - 22 Desember</div>
+      <h2 class="log-judul">Web Version v1.0.9</h2>
+      <p class="log-deskripsi">
+        Inilah awal mula adanya update log dan fitur bagikan obrolan percakapan dan lain-lain. Dan di versi website ini juga baru muncul fitur untuk AI-nya, yaitu fitur generate image yang masih beta dan belum sempurna, kami masih sempurnakannya di versi web ini.
+      </p>
+    </article>
+
+    <!-- ENTRY: BETA -->
+    <article class="log-card">
+      <div class="log-tanggal">Tanggal lupa (catatan kejujuran tim)</div>
+      <h2 class="log-judul">Web Version Beta sampai ???</h2>
+      <p class="log-deskripsi">
+        Inilah awal mula Playses AI web hadir, tetapi masih beta sesuai versinya dan saat itu belum ada fitur apapun, hanya ngobrol dan deskripsi web dan riwayat chat yang masih simple. Tapi kami sudah lupa pada tanggal berapa web version beta dan seterusnya ini hadir, jadi maaf ya.
+      </p>
+    </article>
+
+    <!--
+      [TEMPLATE COPY-PASTE KALAU MAU NAMBAH VERSI SENDIRI]
+      Cukup salin blok di bawah ini, lalu ubah isi di dalam .log-tanggal, .log-judul, dan .log-deskripsi:
+
+      <article class="log-card">
+        <div class="log-tanggal">TANGGAL_UPDATE_DI_SINI</div>
+        <h2 class="log-judul">Web Version vX.X.X</h2>
+        <p class="log-deskripsi">
+          Tulis deskripsi update di sini.
+        </p>
+      </article>
+    -->
+
+    <footer class="end-note">
+      Website versi sudah habis. Kalau Anda mau lihat lagi, tunggu versi website selanjutnya.
+    </footer>
+  </main>
+</body>
+</html>
