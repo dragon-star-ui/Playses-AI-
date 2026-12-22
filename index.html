@@ -158,6 +158,33 @@
     .guest-banner.show {
       display: block;
     }
+    /* Bar versi website di atas area obrolan */
+    .web-version-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      margin: 6px 10px 0;
+      border-radius: 8px;
+      background: rgba(59, 111, 216, 0.12);
+      border: 1px solid rgba(158, 194, 255, 0.22);
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+    .web-version-bar strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .web-version-link {
+      color: #9ec2ff;
+      text-decoration: none;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .web-version-link:hover {
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
@@ -203,9 +230,14 @@
       Mode Tamu: Anda hanya bisa melihat riwayat percakapan ini.
     </div>
 
-    <div id="chat" class="chat"></div>
+    <!-- [EDIT VERSI] Nama versi utama juga disinkronkan lewat WEB_VERSION di Bagian 3/3 -->
+    <div id="webVersionBar" class="web-version-bar" data-version="v1.0.9">
+      <span>Web Version: <strong id="webVersionText">v1.0.9</strong></span>
+      <a class="web-version-link" href="log_update.html">Log Update</a>
+    </div>
 
-    <div id="msgActionMenu" class="msg-action-menu" aria-hidden="true">
+    <div id="chat" class="chat"></div>
+        <div id="msgActionMenu" class="msg-action-menu" aria-hidden="true">
       <button id="copyMsgBtn" class="action-btn" type="button">Copy</button>
     </div>
 
@@ -225,8 +257,12 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <script>
+  <script>
     (function () {
+      // === PENGATURAN CEPAT VERSI WEBSITE ===
+      // Ubah nilai di bawah ini saja setiap kali naik versi (misal: "v1.1.0")
+      const WEB_VERSION = "v1.0.9";
+
       const BACKEND_STREAM_URL = "https://regular-datebook-outburst.ngrok-free.dev/chat/stream";
       const BACKEND_ORIGIN = new URL(BACKEND_STREAM_URL).origin;
       const API_KEY = "playses-ai-key-tetap";
@@ -264,6 +300,8 @@
       const openDrawerBtn = document.getElementById("openDrawer");
       const closeDrawerBtn = document.getElementById("closeDrawer");
       const guestBannerEl = document.getElementById("guestBanner");
+      const webVersionBarEl = document.getElementById("webVersionBar");
+      const webVersionTextEl = document.getElementById("webVersionText");
 
       const chatEl = document.getElementById("chat");
       const formEl = document.getElementById("f");
@@ -290,6 +328,11 @@
       let isImageMode = false;
       let cancelPendingLongPress = null;
       const blobUrlCache = new Map();
+
+      function syncWebVersionBadge() {
+        if (webVersionTextEl) webVersionTextEl.textContent = WEB_VERSION;
+        if (webVersionBarEl) webVersionBarEl.setAttribute("data-version", WEB_VERSION);
+      }
 
       function showToast(msg) {
         if (!toastEl) return;
@@ -527,7 +570,7 @@
           }
         }
       }
-            function createBotTurnContainer(initialStatusText) {
+          function createBotTurnContainer(initialStatusText) {
         const statusEl = document.createElement("div");
         statusEl.className = "live-status-bubble";
         statusEl.textContent = initialStatusText || "Menghubungkan ke server...";
@@ -935,6 +978,7 @@
         }
       });
 
+      syncWebVersionBadge();
       loadSessions();
       const params = new URLSearchParams(window.location.search);
       const sharedParam = params.get("s");
