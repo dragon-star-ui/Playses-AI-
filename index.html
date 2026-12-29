@@ -4,192 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Playses AI - Chat</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=1.0.10" />
   <style>
-    .composer-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: 100%;
-    }
-    .plus-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: #222633;
-      color: #ffffff;
-      font-size: 20px;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .plus-popover {
-      display: none;
-      position: absolute;
-      left: 0;
-      bottom: calc(100% + 8px);
-      min-width: 210px;
-      max-width: 270px;
-      background: #1b1f2a;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      z-index: 60;
-      overflow: hidden;
-    }
-    .plus-popover.open {
-      display: block;
-    }
-    .plus-list-item {
-      width: 100%;
-      padding: 10px 14px;
-      background: transparent;
-      border: 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      color: #f3f5f8;
-      text-align: left;
-      font-size: 14px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .plus-list-item:last-child {
-      border-bottom: 0;
-    }
-    .plus-list-item:hover {
-      background: rgba(255, 255, 255, 0.08);
-    }
-    .image-mode-badge {
-      font-size: 11px;
-      padding: 2px 6px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
-    }
-    .image-mode-badge.on {
-      background: rgba(59, 111, 216, 0.35);
-      color: #9ec2ff;
-    }
-    .live-status-bubble {
-      font-size: 11px;
-      color: #9ec2ff;
-      background: rgba(59, 111, 216, 0.16);
-      border: 1px solid rgba(158, 194, 255, 0.28);
-      border-radius: 8px;
-      padding: 4px 9px;
-      margin-bottom: 4px;
-      align-self: flex-start;
-      max-width: 92%;
-    }
-    .img-caption-meta {
-      font-size: 12px;
-      color: #cbd5e1;
-      margin-bottom: 4px;
-      line-height: 1.4;
-    }
-    .img-grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 6px;
-    }
-    @media (max-width: 540px) {
-      .img-grid-3 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-    .img-card {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 8px;
-      padding: 6px;
-      min-width: 0;
-    }
-    .img-card img {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      object-fit: cover;
-      border-radius: 6px;
-      display: block;
-      background: #141822;
-    }
-    .img-dl-btn,
-    .img-regen-btn {
-      border: 0;
-      border-radius: 6px;
-      padding: 6px 8px;
-      font-size: 12px;
-      cursor: pointer;
-      color: #fff;
-      white-space: nowrap;
-    }
-    .img-dl-btn {
-      background: #2c3548;
-      width: 100%;
-    }
-    .img-regen-btn {
-      margin-top: 8px;
-      background: #3b6fd8;
-      font-weight: 600;
-    }
-    .history-action-menu.show,
-    .msg-action-menu.show {
-      display: flex;
-      flex-direction: column;
-      position: fixed;
-      z-index: 90;
-    }
-    .guest-banner {
-      display: none;
-      padding: 8px 12px;
-      font-size: 12px;
-      background: rgba(234, 179, 8, 0.16);
-      border-bottom: 1px solid rgba(234, 179, 8, 0.35);
-      color: #fde68a;
-    }
-    .guest-banner.show {
-      display: block;
-    }
-    /* Bar versi website di atas area obrolan */
-    .web-version-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 6px 12px;
-      margin: 6px 10px 0;
-      border-radius: 8px;
-      background: rgba(59, 111, 216, 0.12);
-      border: 1px solid rgba(158, 194, 255, 0.22);
-      color: #cbd5e1;
-      font-size: 12px;
-    }
-    .web-version-bar strong {
-      color: #ffffff;
-      font-weight: 600;
-    }
-    .web-version-link {
-      color: #9ec2ff;
-      text-decoration: none;
-      font-size: 11px;
-      white-space: nowrap;
-    }
-    .web-version-link:hover {
-      text-decoration: underline;
-    }
+    .composer-wrap { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; }
+    .plus-btn { width: 36px; height: 36px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: #222633; color: #ffffff; font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .plus-popover { display: none; position: absolute; left: 0; bottom: calc(100% + 8px); min-width: 210px; max-width: 270px; background: #1b1f2a; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); z-index: 60; overflow: hidden; }
+    .plus-popover.open { display: block; }
+    .plus-list-item { width: 100%; padding: 10px 14px; background: transparent; border: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #f3f5f8; text-align: left; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+    .plus-list-item:last-child { border-bottom: 0; }
+    .plus-list-item:hover { background: rgba(255, 255, 255, 0.08); }
+    .image-mode-badge { font-size: 11px; padding: 2px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+    .image-mode-badge.on { background: rgba(59, 111, 216, 0.35); color: #9ec2ff; }
+    .live-status-bubble { font-size: 11px; color: #9ec2ff; background: rgba(59, 111, 216, 0.16); border: 1px solid rgba(158, 194, 255, 0.28); border-radius: 8px; padding: 4px 9px; margin-bottom: 4px; align-self: flex-start; max-width: 92%; }
+    .img-caption-meta { font-size: 12px; color: #cbd5e1; margin-bottom: 4px; line-height: 1.4; }
+    .img-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+    @media (max-width: 540px) { .img-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .img-card { display: flex; flex-direction: column; gap: 6px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 6px; min-width: 0; }
+    .img-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; display: block; background: #141822; }
+    .img-dl-btn, .img-regen-btn { border: 0; border-radius: 6px; padding: 6px 8px; font-size: 12px; cursor: pointer; color: #fff; white-space: nowrap; }
+    .img-dl-btn { background: #2c3548; width: 100%; }
+    .img-regen-btn { margin-top: 8px; background: #3b6fd8; font-weight: 600; }
+    .history-action-menu.show, .msg-action-menu.show { display: flex; flex-direction: column; position: fixed; z-index: 90; }
+    .guest-banner { display: none; padding: 8px 12px; font-size: 12px; background: rgba(234, 179, 8, 0.16); border-bottom: 1px solid rgba(234, 179, 8, 0.35); color: #fde68a; }
+    .guest-banner.show { display: block; }
+    .web-version-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; margin: 6px 10px 0; border-radius: 8px; background: rgba(59, 111, 216, 0.12); border: 1px solid rgba(158, 194, 255, 0.22); color: #cbd5e1; font-size: 12px; }
+    .web-version-bar strong { color: #ffffff; font-weight: 600; }
+    .web-version-link { color: #9ec2ff; text-decoration: none; font-size: 11px; white-space: nowrap; }
+    .web-version-link:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
   <div id="backdrop" class="backdrop"></div>
-
   <aside id="drawer" class="drawer" aria-label="Menu Navigasi">
     <div class="drawer-top">
       <strong>Menu Playses AI</strong>
@@ -198,7 +43,6 @@
     <a class="nav-item active" href="index.html">Chat</a>
     <a class="nav-item" href="deskripsi.html">description</a>
     <a class="nav-item" href="setting.html">setting</a>
-
     <div class="history-section">
       <div class="history-header">
         <span class="history-title">Chats</span>
@@ -213,7 +57,6 @@
       </div>
     </div>
   </aside>
-
   <div class="box">
     <div class="head">
       <div class="head-left">
@@ -225,22 +68,15 @@
         <span id="st">Ready</span>
       </div>
     </div>
-
-    <div id="guestBanner" class="guest-banner">
-      Mode Tamu: Anda hanya bisa melihat riwayat percakapan ini.
-    </div>
-
-    <!-- [EDIT VERSI] Nama versi utama juga disinkronkan lewat WEB_VERSION di Bagian 3/3 -->
-    <div id="webVersionBar" class="web-version-bar" data-version="v1.0.9">
-      <span>Web Version: <strong id="webVersionText">v1.0.9</strong></span>
+    <div id="guestBanner" class="guest-banner">Mode Tamu: Anda hanya bisa melihat riwayat percakapan ini.</div>
+    <div id="webVersionBar" class="web-version-bar" data-version="v1.0.10">
+      <span>Web Version: <strong id="webVersionText">v1.0.10</strong></span>
       <a class="web-version-link" href="log_update.html">Log Update</a>
     </div>
-
     <div id="chat" class="chat"></div>
-        <div id="msgActionMenu" class="msg-action-menu" aria-hidden="true">
+    <div id="msgActionMenu" class="msg-action-menu" aria-hidden="true">
       <button id="copyMsgBtn" class="action-btn" type="button">Copy</button>
     </div>
-
     <form id="f">
       <div class="composer-wrap">
         <div id="plusPopover" class="plus-popover" aria-hidden="true">
@@ -255,762 +91,288 @@
       </div>
     </form>
   </div>
-
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script>
     (function () {
-      // === PENGATURAN CEPAT VERSI WEBSITE ===
-      // Ubah nilai di bawah ini saja setiap kali naik versi (misal: "v1.1.0")
-      const WEB_VERSION = "v1.0.9";
-
-      const BACKEND_STREAM_URL = "https://regular-datebook-outburst.ngrok-free.dev/chat/stream";
-      const BACKEND_ORIGIN = new URL(BACKEND_STREAM_URL).origin;
-      const API_KEY = "playses-ai-key-tetap";
+      const WEB_VERSION = "v1.0.10";
+      const PROXY_STREAM_URL = "https://oktovxthybqejvmdysj.supabase.co/functions/v1/playses-proxy";
+      const IMAGE_ASSET_ORIGIN = "https://regular-datebook-outburst.ngrok-free.dev";
       const SHARE_BASE_URL = "https://dragon-star-ui.github.io/Playses-AI-/index.html";
       const IMAGE_GEN_SIGNAL = "PLAYSES_IMAGE_GEN_V1";
       const IMAGE_REGEN_SIGNAL = "PLAYSES_IMAGE_REGEN_V1";
-      const SERVER_UNAVAILABLE_TEXT =
-        "Sorry, there is a problem with the server or the server is down/not yet activated. Please check the server status in our discord community";
-      const PRIVATE_LINK_TEXT =
-        "Maaf, riwayat percakapan ini sedang berada di mode privat oleh pemilik riwayat.";
-
-      const DUMMY_GREETINGS = [
-        "Hey there! What would you like to talk about today?",
-        "Hello! Drop a message whenever you're ready.",
-        "Hi! Good to see you here—ask me anything."
-      ];
-
-      const STOP_WORDS = new Set([
-        "tolong", "buatin", "buatkan", "gambar", "foto", "yang", "berada",
-        "di", "ke", "dari", "dan", "atau", "dengan", "sebuah", "seorang",
-        "aja", "dong", "nih", "tuh", "ya", "deh", "plis", "please", "make",
-        "create", "image", "picture", "of", "a", "an", "the"
-      ]);
-
+      const SERVER_UNAVAILABLE_TEXT = "Sorry, there is a problem with the server or the server is down/not yet activated. Please check the server status in our discord community";
+      const PRIVATE_LINK_TEXT = "Maaf, riwayat percakapan ini sedang berada di mode privat oleh pemilik riwayat.";
+      const DUMMY_GREETINGS = ["Hey there! What would you like to talk about today?", "Hello! Drop a message whenever you're ready.", "Hi! Good to see you here—ask me anything."];
+      const STOP_WORDS = new Set(["tolong", "buatin", "buatkan", "gambar", "foto", "yang", "berada", "di", "ke", "dari", "dan", "atau", "dengan", "sebuah", "seorang", "aja", "dong", "nih", "tuh", "ya", "deh", "plis", "please", "make", "create", "image", "picture", "of", "a", "an", "the"]);
       const STORAGE_SESSIONS_KEY = "playses_ai_sessions_v1";
       const STORAGE_SHARE_MODE_KEY = "playses_ai_share_mode_v1";
       const CONTEXT_MESSAGE_LIMIT = 6;
       const LONG_PRESS_DURATION_MS = 500;
 
-      const toastEl = document.getElementById("toast");
-      const stEl = document.getElementById("st");
-      const statusDotEl = document.getElementById("statusDot");
-      const drawerEl = document.getElementById("drawer");
-      const backdropEl = document.getElementById("backdrop");
-      const openDrawerBtn = document.getElementById("openDrawer");
-      const closeDrawerBtn = document.getElementById("closeDrawer");
-      const guestBannerEl = document.getElementById("guestBanner");
-      const webVersionBarEl = document.getElementById("webVersionBar");
-      const webVersionTextEl = document.getElementById("webVersionText");
+      const toastEl = document.getElementById("toast"), stEl = document.getElementById("st"), statusDotEl = document.getElementById("statusDot");
+      const drawerEl = document.getElementById("drawer"), backdropEl = document.getElementById("backdrop"), openDrawerBtn = document.getElementById("openDrawer"), closeDrawerBtn = document.getElementById("closeDrawer");
+      const guestBannerEl = document.getElementById("guestBanner"), webVersionBarEl = document.getElementById("webVersionBar"), webVersionTextEl = document.getElementById("webVersionText");
+      const chatEl = document.getElementById("chat"), formEl = document.getElementById("f"), inpEl = document.getElementById("inp"), btnEl = document.getElementById("btn");
+      const plusBtn = document.getElementById("plusBtn"), plusPopover = document.getElementById("plusPopover"), imageModeBtn = document.getElementById("imageModeBtn"), imageModeBadge = document.getElementById("imageModeBadge");
+      const newChatBtn = document.getElementById("newChatBtn"), historyListEl = document.getElementById("historyList"), actionMenuEl = document.getElementById("historyActionMenu");
+      const renameHistoryBtn = document.getElementById("renameHistoryBtn"), shareHistoryBtn = document.getElementById("shareHistoryBtn"), deleteHistoryBtn = document.getElementById("deleteHistoryBtn");
 
-      const chatEl = document.getElementById("chat");
-      const formEl = document.getElementById("f");
-      const inpEl = document.getElementById("inp");
-      const btnEl = document.getElementById("btn");
-
-      const plusBtn = document.getElementById("plusBtn");
-      const plusPopover = document.getElementById("plusPopover");
-      const imageModeBtn = document.getElementById("imageModeBtn");
-      const imageModeBadge = document.getElementById("imageModeBadge");
-
-      const newChatBtn = document.getElementById("newChatBtn");
-      const historyListEl = document.getElementById("historyList");
-      const actionMenuEl = document.getElementById("historyActionMenu");
-      const renameHistoryBtn = document.getElementById("renameHistoryBtn");
-      const shareHistoryBtn = document.getElementById("shareHistoryBtn");
-      const deleteHistoryBtn = document.getElementById("deleteHistoryBtn");
-
-      let sessions = [];
-      let activeSessionId = null;
-      let selectedSessionIdForMenu = null;
-      let isGuestReadOnly = false;
-      let privateLinkBlocked = false;
-      let isImageMode = false;
-      let cancelPendingLongPress = null;
+      let sessions = [], activeSessionId = null, selectedSessionIdForMenu = null, isGuestReadOnly = false, privateLinkBlocked = false, isImageMode = false, cancelPendingLongPress = null;
       const blobUrlCache = new Map();
 
       function syncWebVersionBadge() {
         if (webVersionTextEl) webVersionTextEl.textContent = WEB_VERSION;
         if (webVersionBarEl) webVersionBarEl.setAttribute("data-version", WEB_VERSION);
       }
-
       function showToast(msg) {
         if (!toastEl) return;
-        toastEl.textContent = msg;
-        toastEl.classList.add("show");
-        clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => toastEl.classList.remove("show"), 2400);
+        toastEl.textContent = msg; toastEl.classList.add("show");
+        clearTimeout(showToast._timer); showToast._timer = setTimeout(() => toastEl.classList.remove("show"), 2400);
       }
-
       function setStatusLabel(label, dotMode) {
         if (stEl) stEl.textContent = label;
-        if (statusDotEl) {
-          statusDotEl.classList.remove("online", "offline");
-          if (dotMode) statusDotEl.classList.add(dotMode);
-        }
+        if (statusDotEl) { statusDotEl.classList.remove("online", "offline"); if (dotMode) statusDotEl.classList.add(dotMode); }
       }
-
-      function getShareMode() {
-        const mode = localStorage.getItem(STORAGE_SHARE_MODE_KEY);
-        return mode === "private" ? "private" : "public";
-      }
-
+      function getShareMode() { return localStorage.getItem(STORAGE_SHARE_MODE_KEY) === "private" ? "private" : "public"; }
       function setGuestMode(enabled) {
         isGuestReadOnly = Boolean(enabled);
         if (guestBannerEl) guestBannerEl.classList.toggle("show", isGuestReadOnly);
-        if (inpEl) {
-          inpEl.disabled = isGuestReadOnly;
-          inpEl.placeholder = isGuestReadOnly ? "Mode tamu (hanya baca)" : "Ketik pesanmu";
-        }
+        if (inpEl) { inpEl.disabled = isGuestReadOnly; inpEl.placeholder = isGuestReadOnly ? "Mode tamu (hanya baca)" : "Ketik pesanmu"; }
         if (btnEl) btnEl.disabled = isGuestReadOnly;
         if (plusBtn) plusBtn.disabled = isGuestReadOnly;
       }
-
       function setImageMode(enabled) {
         isImageMode = Boolean(enabled);
-        if (imageModeBadge) {
-          imageModeBadge.textContent = isImageMode ? "ON" : "OFF";
-          imageModeBadge.classList.toggle("on", isImageMode);
-        }
+        if (imageModeBadge) { imageModeBadge.textContent = isImageMode ? "ON" : "OFF"; imageModeBadge.classList.toggle("on", isImageMode); }
         showToast(isImageMode ? "Mode gambar aktif" : "Mode chat aktif");
       }
-
       function buildCaptionFromPrompt(promptText, attempt) {
-        const tokens = (promptText || "")
-          .toLowerCase()
-          .replace(/[^a-z0-9\s]/g, " ")
-          .split(/\s+/)
-          .filter((w) => w && !STOP_WORDS.has(w));
+        const tokens = (promptText || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w && !STOP_WORDS.has(w));
         const uniqueKeywords = Array.from(new Set(tokens)).slice(0, 5);
         const focusText = uniqueKeywords.length ? uniqueKeywords.join(", ") : "ilustrasi";
-        const suffix = attempt && attempt > 1 ? ` · percobaan #${attempt}` : "";
-        return `Visualisasi fokus: ${focusText}${suffix}`;
+        return `Visualisasi fokus: ${focusText}${attempt && attempt > 1 ? ` · percobaan #${attempt}` : ""}`;
       }
-
       function resolveImagePath(refOrPath) {
         if (!refOrPath) return "";
         if (typeof refOrPath === "string") {
           if (refOrPath.startsWith("http://") || refOrPath.startsWith("https://")) {
-            try {
-              const u = new URL(refOrPath);
-              return `${BACKEND_ORIGIN}${u.pathname}`;
-            } catch (_) {
-              return refOrPath;
-            }
+            try { return `${IMAGE_ASSET_ORIGIN}${new URL(refOrPath).pathname}`; } catch (_) { return refOrPath; }
           }
-          return `${BACKEND_ORIGIN}${refOrPath.startsWith("/") ? "" : "/"}${refOrPath}`;
+          return `${IMAGE_ASSET_ORIGIN}${refOrPath.startsWith("/") ? "" : "/"}${refOrPath}`;
         }
         const rel = refOrPath.path || (refOrPath.filename ? `/images/${refOrPath.filename}` : "");
-        return rel ? `${BACKEND_ORIGIN}${rel}` : "";
+        return rel ? `${IMAGE_ASSET_ORIGIN}${rel}` : "";
       }
-
       function extractRelativePaths(data) {
         const out = [];
-        if (Array.isArray(data.image_refs)) {
-          data.image_refs.forEach((r) => {
-            const p = r && (r.path || (r.filename ? `/images/${r.filename}` : ""));
-            if (p) out.push(p);
-          });
-        } else if (Array.isArray(data.paths)) {
-          data.paths.forEach((p) => {
-            if (p) out.push(p);
-          });
-        }
+        if (Array.isArray(data.image_refs)) data.image_refs.forEach((r) => { const p = r && (r.path || (r.filename ? `/images/${r.filename}` : "")); if (p) out.push(p); });
+        else if (Array.isArray(data.paths)) data.paths.forEach((p) => { if (p) out.push(p); });
         return out.slice(0, 3);
       }
-
       async function fetchImageBlobUrl(relPath) {
         const url = resolveImagePath(relPath);
         if (!url) return "";
         if (blobUrlCache.has(url)) return blobUrlCache.get(url);
-
-        const resp = await fetch(url, {
-          headers: { "ngrok-skip-browser-warning": "true" }
-        });
+        const resp = await fetch(url, { headers: { "ngrok-skip-browser-warning": "true" } });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const blob = await resp.blob();
-        const objUrl = URL.createObjectURL(blob);
+        const objUrl = URL.createObjectURL(await resp.blob());
         blobUrlCache.set(url, objUrl);
         return objUrl;
       }
-
       async function triggerImageDownload(relPath, index, promptText) {
         const url = resolveImagePath(relPath);
         if (!url) return;
-        const keywords = buildCaptionFromPrompt(promptText, 1)
-          .replace(/^Visualisasi fokus:\s*/i, "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .slice(0, 24);
+        const keywords = buildCaptionFromPrompt(promptText, 1).replace(/^Visualisasi fokus:\s*/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24);
         const filename = `${keywords || "playses-ai"}-${index + 1}.png`;
         try {
           const objUrl = await fetchImageBlobUrl(relPath);
-          const a = document.createElement("a");
-          a.href = objUrl;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
+          const a = document.createElement("a"); a.href = objUrl; a.download = filename;
+          document.body.appendChild(a); a.click(); a.remove();
           showToast(`Mengunduh gambar ${index + 1}`);
-        } catch (_) {
-          window.open(url, "_blank", "noopener");
-        }
+        } catch (_) { window.open(url, "_blank", "noopener"); }
       }
-
       function encodeSessionToBase64(sessionObj, mode) {
-        const payload = {
-          mode: mode === "private" ? "private" : "public",
-          t: sessionObj.title || "New Chat",
-          m: Array.isArray(sessionObj.messages)
-            ? sessionObj.messages.map((item) => ({
-                cls: item.cls === "user" ? "user" : "bot",
-                text: String(item.text || ""),
-                paths: Array.isArray(item.paths) ? item.paths.slice(0, 3) : [],
-                prompt: item.prompt ? String(item.prompt) : "",
-                attempt: item.attempt ? Number(item.attempt) : 1
-              }))
-            : []
-        };
+        const payload = { mode: mode === "private" ? "private" : "public", t: sessionObj.title || "New Chat", m: Array.isArray(sessionObj.messages) ? sessionObj.messages.map((item) => ({ cls: item.cls === "user" ? "user" : "bot", text: String(item.text || ""), paths: Array.isArray(item.paths) ? item.paths.slice(0, 3) : [], prompt: item.prompt ? String(item.prompt) : "", attempt: item.attempt ? Number(item.attempt) : 1 })) : [] };
         const bytes = new TextEncoder().encode(JSON.stringify(payload));
-        let binary = "";
-        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        let binary = ""; for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
         return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       }
-
       function decodeSessionFromBase64(encodedStr) {
         if (!encodedStr) return null;
         try {
-          let b64 = encodedStr.replace(/-/g, "+").replace(/_/g, "/");
-          while (b64.length % 4) b64 += "=";
-          const binary = atob(b64);
-          const bytes = new Uint8Array(binary.length);
+          let b64 = encodedStr.replace(/-/g, "+").replace(/_/g, "/"); while (b64.length % 4) b64 += "=";
+          const binary = atob(b64), bytes = new Uint8Array(binary.length);
           for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
           const parsed = JSON.parse(new TextDecoder().decode(bytes));
           if (!parsed || !Array.isArray(parsed.m)) return null;
-          return {
-            mode: parsed.mode === "private" ? "private" : "public",
-            title: String(parsed.t || "Shared Chat"),
-            messages: parsed.m.map((item) => ({
-              cls: item.cls === "user" ? "user" : "bot",
-              text: String(item.text || ""),
-              paths: Array.isArray(item.paths) ? item.paths.slice(0, 3) : [],
-              prompt: String(item.prompt || ""),
-              attempt: Number(item.attempt || 1)
-            }))
-          };
-        } catch (_) {
-          return null;
-        }
+          return { mode: parsed.mode === "private" ? "private" : "public", title: String(parsed.t || "Shared Chat"), messages: parsed.m.map((item) => ({ cls: item.cls === "user" ? "user" : "bot", text: String(item.text || ""), paths: Array.isArray(item.paths) ? item.paths.slice(0, 3) : [], prompt: String(item.prompt || ""), attempt: Number(item.attempt || 1) })) };
+        } catch (_) { return null; }
       }
-
-      function loadSessions() {
-        try {
-          const raw = localStorage.getItem(STORAGE_SESSIONS_KEY);
-          const parsed = raw ? JSON.parse(raw) : [];
-          sessions = Array.isArray(parsed) ? parsed : [];
-        } catch (_) {
-          sessions = [];
-        }
-      }
-
-      function saveSessions() {
-        localStorage.setItem(STORAGE_SESSIONS_KEY, JSON.stringify(sessions));
-      }
-
-      function getActiveSession() {
-        return sessions.find((s) => s.id === activeSessionId) || null;
-      }
-
+      function loadSessions() { try { const parsed = JSON.parse(localStorage.getItem(STORAGE_SESSIONS_KEY) || "[]"); sessions = Array.isArray(parsed) ? parsed : []; } catch (_) { sessions = []; } }
+      function saveSessions() { localStorage.setItem(STORAGE_SESSIONS_KEY, JSON.stringify(sessions)); }
+      function getActiveSession() { return sessions.find((s) => s.id === activeSessionId) || null; }
       function openHistoryMenuAt(sessionId, x, y, anchorEl) {
         if (!actionMenuEl) return;
         selectedSessionIdForMenu = sessionId;
         const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
-        const left = Math.min(window.innerWidth - 150, Math.max(12, x || (rect ? rect.right - 120 : 24)));
-        const top = Math.min(window.innerHeight - 130, Math.max(12, y || (rect ? rect.bottom + 4 : 120)));
-        actionMenuEl.style.left = left + "px";
-        actionMenuEl.style.top = top + "px";
-        actionMenuEl.classList.add("show");
-        actionMenuEl.setAttribute("aria-hidden", "false");
+        actionMenuEl.style.left = Math.min(window.innerWidth - 150, Math.max(12, x || (rect ? rect.right - 120 : 24))) + "px";
+        actionMenuEl.style.top = Math.min(window.innerHeight - 130, Math.max(12, y || (rect ? rect.bottom + 4 : 120))) + "px";
+        actionMenuEl.classList.add("show"); actionMenuEl.setAttribute("aria-hidden", "false");
       }
-
-      function closeHistoryActionMenu() {
-        selectedSessionIdForMenu = null;
-        if (actionMenuEl) {
-          actionMenuEl.classList.remove("show");
-          actionMenuEl.setAttribute("aria-hidden", "true");
-        }
-      }
-
+      function closeHistoryActionMenu() { selectedSessionIdForMenu = null; if (actionMenuEl) { actionMenuEl.classList.remove("show"); actionMenuEl.setAttribute("aria-hidden", "true"); } }
       async function consumeSseResponse(res, onEvent) {
-        if (!res.ok) {
-          const txt = await res.text().catch(() => "");
-          throw new Error(txt || `HTTP ${res.status}`);
-        }
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder("utf-8");
+        if (!res.ok) throw new Error((await res.text().catch(() => "")) || `HTTP ${res.status}`);
+        const reader = res.body.getReader(), decoder = new TextDecoder("utf-8");
         let buffer = "";
-
         while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
+          const { value, done } = await reader.read(); if (done) break;
           buffer += decoder.decode(value, { stream: true });
-          const parts = buffer.split("\n\n");
-          buffer = parts.pop() || "";
-
-          for (const block of parts) {
-            const lines = block.split("\n");
-            for (const line of lines) {
-              if (!line.startsWith("data:")) continue;
-              const rawJson = line.slice(5).trim();
-              if (!rawJson) continue;
-              try {
-                onEvent(JSON.parse(rawJson));
-              } catch (_) {}
-            }
+          const parts = buffer.split("\n\n"); buffer = parts.pop() || "";
+          for (const block of parts) for (const line of block.split("\n")) {
+            if (!line.startsWith("data:")) continue;
+            const rawJson = line.slice(5).trim();
+            if (rawJson) try { onEvent(JSON.parse(rawJson)); } catch (_) {}
           }
         }
       }
-          function createBotTurnContainer(initialStatusText) {
-        const statusEl = document.createElement("div");
-        statusEl.className = "live-status-bubble";
-        statusEl.textContent = initialStatusText || "Menghubungkan ke server...";
-        chatEl.appendChild(statusEl);
-
-        const bubble = document.createElement("div");
-        bubble.className = "msg bot";
-
-        const textEl = document.createElement("div");
-        textEl.className = "img-caption-meta";
-        bubble.appendChild(textEl);
-
-        const grid = document.createElement("div");
-        grid.className = "img-grid-3";
-        grid.style.display = "none";
-        bubble.appendChild(grid);
-
-        chatEl.appendChild(bubble);
-        chatEl.scrollTop = chatEl.scrollHeight;
+      function createBotTurnContainer(initialStatusText) {
+        const statusEl = document.createElement("div"); statusEl.className = "live-status-bubble"; statusEl.textContent = initialStatusText || "Menghubungkan ke server..."; chatEl.appendChild(statusEl);
+        const bubble = document.createElement("div"); bubble.className = "msg bot";
+        const textEl = document.createElement("div"); textEl.className = "img-caption-meta"; bubble.appendChild(textEl);
+        const grid = document.createElement("div"); grid.className = "img-grid-3"; grid.style.display = "none"; bubble.appendChild(grid);
+        chatEl.appendChild(bubble); chatEl.scrollTop = chatEl.scrollHeight;
         return { statusEl, bubble, textEl, grid };
       }
-
       function renderImageCardsIntoGrid(grid, bubble, meta) {
         const paths = Array.isArray(meta.paths) ? meta.paths.slice(0, 3) : [];
         grid.innerHTML = "";
-        if (!paths.length) {
-          grid.style.display = "none";
-          return;
-        }
+        if (!paths.length) { grid.style.display = "none"; return; }
         grid.style.display = "grid";
-
         paths.forEach((relPath, idx) => {
-          const card = document.createElement("div");
-          card.className = "img-card";
-
-          const img = document.createElement("img");
-          img.alt = `Hasil #${idx + 1}`;
-          fetchImageBlobUrl(relPath)
-            .then((blobUrl) => {
-              img.src = blobUrl;
-            })
-            .catch(() => {
-              img.src = resolveImagePath(relPath);
-            });
+          const card = document.createElement("div"); card.className = "img-card";
+          const img = document.createElement("img"); img.alt = `Hasil #${idx + 1}`;
+          fetchImageBlobUrl(relPath).then((u) => { img.src = u; }).catch(() => { img.src = resolveImagePath(relPath); });
           card.appendChild(img);
-
-          const dlBtn = document.createElement("button");
-          dlBtn.type = "button";
-          dlBtn.className = "img-dl-btn";
-          dlBtn.textContent = "Download";
+          const dlBtn = document.createElement("button"); dlBtn.type = "button"; dlBtn.className = "img-dl-btn"; dlBtn.textContent = "Download";
           dlBtn.addEventListener("click", () => triggerImageDownload(relPath, idx, meta.prompt));
-          card.appendChild(dlBtn);
-
-          grid.appendChild(card);
+          card.appendChild(dlBtn); grid.appendChild(card);
         });
-
         let regenBtn = bubble.querySelector(".img-regen-btn");
         if (!isGuestReadOnly && meta.prompt) {
-          if (!regenBtn) {
-            regenBtn = document.createElement("button");
-            regenBtn.type = "button";
-            regenBtn.className = "img-regen-btn";
-            regenBtn.textContent = "Coba lagi";
-            bubble.appendChild(regenBtn);
-          }
-          regenBtn.onclick = () => {
-            requestImageStream({
-              prompt: meta.prompt,
-              signal: IMAGE_REGEN_SIGNAL,
-              attempt: (meta.attempt || 1) + 1
-            });
-          };
+          if (!regenBtn) { regenBtn = document.createElement("button"); regenBtn.type = "button"; regenBtn.className = "img-regen-btn"; regenBtn.textContent = "Coba lagi"; bubble.appendChild(regenBtn); }
+          regenBtn.onclick = () => requestImageStream({ prompt: meta.prompt, signal: IMAGE_REGEN_SIGNAL, attempt: (meta.attempt || 1) + 1 });
         }
       }
-
       function renderMessageBubble(cls, text, meta) {
-        const safeMeta = meta || {};
-        const bubble = document.createElement("div");
-        bubble.className = "msg " + (cls === "user" ? "user" : "bot");
-
-        const textEl = document.createElement("div");
-        textEl.textContent = text || "";
-        bubble.appendChild(textEl);
-
+        const safeMeta = meta || {}, bubble = document.createElement("div"); bubble.className = "msg " + (cls === "user" ? "user" : "bot");
+        const textEl = document.createElement("div"); textEl.textContent = text || ""; bubble.appendChild(textEl);
         if (cls !== "user" && Array.isArray(safeMeta.paths) && safeMeta.paths.length) {
-          textEl.className = "img-caption-meta";
-          const grid = document.createElement("div");
-          grid.className = "img-grid-3";
-          bubble.appendChild(grid);
+          textEl.className = "img-caption-meta"; const grid = document.createElement("div"); grid.className = "img-grid-3"; bubble.appendChild(grid);
           renderImageCardsIntoGrid(grid, bubble, safeMeta);
         }
-
-        chatEl.appendChild(bubble);
-        chatEl.scrollTop = chatEl.scrollHeight;
+        chatEl.appendChild(bubble); chatEl.scrollTop = chatEl.scrollHeight;
         return { bubble, textEl };
       }
-
       function renderActiveSession() {
-        chatEl.innerHTML = "";
-        const sess = getActiveSession();
-        if (!sess) return;
-        (sess.messages || []).forEach((m) =>
-          renderMessageBubble(m.cls, m.text, {
-            paths: m.paths,
-            prompt: m.prompt,
-            attempt: m.attempt
-          })
-        );
+        chatEl.innerHTML = ""; const sess = getActiveSession(); if (!sess) return;
+        (sess.messages || []).forEach((m) => renderMessageBubble(m.cls, m.text, { paths: m.paths, prompt: m.prompt, attempt: m.attempt }));
       }
-
       function renderHistoryList() {
         Array.from(historyListEl.querySelectorAll(".history-item")).forEach((el) => el.remove());
         sessions.forEach((sess) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "history-item" + (sess.id === activeSessionId ? " active" : "");
-          btn.textContent = sess.title || "New Chat";
-
-          btn.addEventListener("click", () => {
-            privateLinkBlocked = false;
-            setGuestMode(false);
-            activeSessionId = sess.id;
-            renderHistoryList();
-            renderActiveSession();
-            drawerEl.classList.remove("open");
-            backdropEl.classList.remove("show");
-          });
-
-          btn.addEventListener("contextmenu", (ev) => {
-            ev.preventDefault();
-            openHistoryMenuAt(sess.id, ev.clientX, ev.clientY, btn);
-          });
-
-          btn.addEventListener("touchstart", (ev) => {
-            const t = ev.touches && ev.touches[0];
-            const timer = setTimeout(() => {
-              openHistoryMenuAt(sess.id, t ? t.clientX : 40, t ? t.clientY : 140, btn);
-            }, LONG_PRESS_DURATION_MS);
-            cancelPendingLongPress = () => clearTimeout(timer);
-          }, { passive: true });
-
-          btn.addEventListener("touchend", () => {
-            if (cancelPendingLongPress) cancelPendingLongPress();
-          });
-
+          const btn = document.createElement("button"); btn.type = "button"; btn.className = "history-item" + (sess.id === activeSessionId ? " active" : ""); btn.textContent = sess.title || "New Chat";
+          btn.addEventListener("click", () => { privateLinkBlocked = false; setGuestMode(false); activeSessionId = sess.id; renderHistoryList(); renderActiveSession(); drawerEl.classList.remove("open"); backdropEl.classList.remove("show"); });
+          btn.addEventListener("contextmenu", (ev) => { ev.preventDefault(); openHistoryMenuAt(sess.id, ev.clientX, ev.clientY, btn); });
+          btn.addEventListener("touchstart", (ev) => { const t = ev.touches && ev.touches[0]; const timer = setTimeout(() => openHistoryMenuAt(sess.id, t ? t.clientX : 40, t ? t.clientY : 140, btn), LONG_PRESS_DURATION_MS); cancelPendingLongPress = () => clearTimeout(timer); }, { passive: true });
+          btn.addEventListener("touchend", () => { if (cancelPendingLongPress) cancelPendingLongPress(); });
           historyListEl.appendChild(btn);
         });
       }
-
-      if (newChatBtn) {
-        newChatBtn.addEventListener("click", () => {
-          privateLinkBlocked = false;
-          setGuestMode(false);
-          activeSessionId = null;
-
-          try {
-            const url = new URL(window.location.href);
-            url.searchParams.delete("chat");
-            url.searchParams.delete("s");
-            window.history.replaceState({}, "", url.toString());
-          } catch (_) {}
-
-          renderHistoryList();
-          chatEl.innerHTML = "";
-          const greeting = DUMMY_GREETINGS[Math.floor(Math.random() * DUMMY_GREETINGS.length)];
-          renderMessageBubble("bot", greeting);
-
-          if (inpEl) {
-            inpEl.value = "";
-            inpEl.focus();
-          }
-          drawerEl.classList.remove("open");
-          backdropEl.classList.remove("show");
-          closeHistoryActionMenu();
-        });
-      }
-
+      if (newChatBtn) newChatBtn.addEventListener("click", () => {
+        privateLinkBlocked = false; setGuestMode(false); activeSessionId = null;
+        try { const url = new URL(window.location.href); url.searchParams.delete("chat"); url.searchParams.delete("s"); window.history.replaceState({}, "", url.toString()); } catch (_) {}
+        renderHistoryList(); chatEl.innerHTML = ""; renderMessageBubble("bot", DUMMY_GREETINGS[Math.floor(Math.random() * DUMMY_GREETINGS.length)]);
+        if (inpEl) { inpEl.value = ""; inpEl.focus(); }
+        drawerEl.classList.remove("open"); backdropEl.classList.remove("show"); closeHistoryActionMenu();
+      });
       async function requestImageStream({ prompt, signal, attempt }) {
         let sess = getActiveSession();
-        if (!sess) {
-          sess = { id: "s_" + Date.now(), title: prompt.slice(0, 32), messages: [] };
-          sessions.unshift(sess);
-          activeSessionId = sess.id;
-          renderHistoryList();
-        }
-
-        const turn = createBotTurnContainer("Menyiapkan generator gambar...");
-        turn.textEl.textContent = buildCaptionFromPrompt(prompt, attempt);
-        setStatusLabel("Generating...", "online");
-
-        const collectedPaths = [];
-        let finalPrompt = prompt;
-        let finalAttempt = attempt;
-
+        if (!sess) { sess = { id: "s_" + Date.now(), title: prompt.slice(0, 32), messages: [] }; sessions.unshift(sess); activeSessionId = sess.id; renderHistoryList(); }
+        const turn = createBotTurnContainer("Menyiapkan generator gambar..."); turn.textEl.textContent = buildCaptionFromPrompt(prompt, attempt); setStatusLabel("Generating...", "online");
+        const collectedPaths = []; let finalPrompt = prompt, finalAttempt = attempt;
         try {
-          const res = await fetch(BACKEND_STREAM_URL, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-API-Key": API_KEY,
-              "ngrok-skip-browser-warning": "true"
-            },
-            body: JSON.stringify({
-              signal,
-              mode: "image",
-              action: signal === IMAGE_REGEN_SIGNAL ? "regenerate" : "generate",
-              count: 3,
-              attempt,
-              prompt,
-              history: sess.messages.slice(-CONTEXT_MESSAGE_LIMIT)
-            })
+          const res = await fetch(PROXY_STREAM_URL, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ signal, mode: "image", action: signal === IMAGE_REGEN_SIGNAL ? "regenerate" : "generate", count: 3, attempt, prompt, history: sess.messages.slice(-CONTEXT_MESSAGE_LIMIT) })
           });
-
           await consumeSseResponse(res, (ev) => {
-            if (ev.type === "status") {
-              turn.statusEl.textContent = ev.status || "Memproses...";
-              setStatusLabel(ev.status || "Generating...", "online");
-            } else if (ev.type === "image_item" && ev.item) {
-              const p = ev.item.path || (ev.item.filename ? `/images/${ev.item.filename}` : "");
-              if (p && !collectedPaths.includes(p)) collectedPaths.push(p);
-              renderImageCardsIntoGrid(turn.grid, turn.bubble, {
-                paths: collectedPaths,
-                prompt: finalPrompt,
-                attempt: finalAttempt
-              });
-            } else if (ev.type === "image_done") {
-              finalPrompt = ev.prompt || prompt;
-              finalAttempt = ev.attempt || attempt;
-              const donePaths = extractRelativePaths(ev);
-              const pathsToUse = donePaths.length ? donePaths : collectedPaths;
+            if (ev.type === "status") { turn.statusEl.textContent = ev.status || "Memproses..."; setStatusLabel(ev.status || "Generating...", "online"); }
+            else if (ev.type === "image_item" && ev.item) { const p = ev.item.path || (ev.item.filename ? `/images/${ev.item.filename}` : ""); if (p && !collectedPaths.includes(p)) collectedPaths.push(p); renderImageCardsIntoGrid(turn.grid, turn.bubble, { paths: collectedPaths, prompt: finalPrompt, attempt: finalAttempt }); }
+            else if (ev.type === "image_done") {
+              finalPrompt = ev.prompt || prompt; finalAttempt = ev.attempt || attempt;
+              const pathsToUse = extractRelativePaths(ev).length ? extractRelativePaths(ev) : collectedPaths;
               const captionText = buildCaptionFromPrompt(finalPrompt, finalAttempt);
-              turn.textEl.textContent = captionText;
-              renderImageCardsIntoGrid(turn.grid, turn.bubble, {
-                paths: pathsToUse,
-                prompt: finalPrompt,
-                attempt: finalAttempt
-              });
-              turn.statusEl.textContent = "Selesai";
-              sess.messages.push({
-                cls: "bot",
-                text: captionText,
-                paths: pathsToUse,
-                prompt: finalPrompt,
-                attempt: finalAttempt
-              });
-              saveSessions();
-            } else if (ev.type === "error") {
-              turn.statusEl.textContent = "Gagal";
-              turn.textEl.textContent = ev.error || SERVER_UNAVAILABLE_TEXT;
-            }
+              turn.textEl.textContent = captionText; renderImageCardsIntoGrid(turn.grid, turn.bubble, { paths: pathsToUse, prompt: finalPrompt, attempt: finalAttempt }); turn.statusEl.textContent = "Selesai";
+              sess.messages.push({ cls: "bot", text: captionText, paths: pathsToUse, prompt: finalPrompt, attempt: finalAttempt }); saveSessions();
+            } else if (ev.type === "error") { turn.statusEl.textContent = "Gagal"; turn.textEl.textContent = ev.error || SERVER_UNAVAILABLE_TEXT; }
           });
-
           setStatusLabel("Ready", "online");
-        } catch (err) {
-          turn.statusEl.textContent = "Error";
-          turn.textEl.textContent = err && err.message ? err.message : SERVER_UNAVAILABLE_TEXT;
-          setStatusLabel("Offline", "offline");
-        }
+        } catch (err) { turn.statusEl.textContent = "Error"; turn.textEl.textContent = err && err.message ? err.message : SERVER_UNAVAILABLE_TEXT; setStatusLabel("Offline", "offline"); }
       }
-
-      openDrawerBtn.addEventListener("click", () => {
-        drawerEl.classList.add("open");
-        backdropEl.classList.add("show");
-      });
-      closeDrawerBtn.addEventListener("click", () => {
-        drawerEl.classList.remove("open");
-        backdropEl.classList.remove("show");
-        closeHistoryActionMenu();
-      });
-      backdropEl.addEventListener("click", () => {
-        drawerEl.classList.remove("open");
-        backdropEl.classList.remove("show");
-        closeHistoryActionMenu();
-      });
-
-      plusBtn.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        plusPopover.classList.toggle("open");
-      });
-      imageModeBtn.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        setImageMode(!isImageMode);
-        plusPopover.classList.remove("open");
-      });
-
-      renameHistoryBtn.addEventListener("click", () => {
-        const target = sessions.find((s) => s.id === selectedSessionIdForMenu);
-        closeHistoryActionMenu();
-        if (!target) return;
-        const next = prompt("Rename", target.title || "New Chat");
-        if (next && next.trim()) {
-          target.title = next.trim();
-          saveSessions();
-          renderHistoryList();
-        }
-      });
-
-      shareHistoryBtn.addEventListener("click", async () => {
-        const target = sessions.find((s) => s.id === selectedSessionIdForMenu);
-        closeHistoryActionMenu();
-        if (!target) return;
-        const mode = getShareMode();
-        if (mode === "private") {
-          showToast(PRIVATE_LINK_TEXT);
-          return;
-        }
-        const encoded = encodeSessionToBase64(target, mode);
-        const link = `${SHARE_BASE_URL}?s=${encodeURIComponent(encoded)}`;
-        try { await navigator.clipboard.writeText(link); } catch (_) {}
-        showToast("Link copied");
-      });
-
-      deleteHistoryBtn.addEventListener("click", () => {
-        const id = selectedSessionIdForMenu;
-        closeHistoryActionMenu();
-        sessions = sessions.filter((s) => s.id !== id);
-        if (activeSessionId === id) activeSessionId = sessions[0] ? sessions[0].id : null;
-        saveSessions();
-        renderHistoryList();
-        renderActiveSession();
-      });
+      openDrawerBtn.addEventListener("click", () => { drawerEl.classList.add("open"); backdropEl.classList.add("show"); });
+      closeDrawerBtn.addEventListener("click", () => { drawerEl.classList.remove("open"); backdropEl.classList.remove("show"); closeHistoryActionMenu(); });
+      backdropEl.addEventListener("click", () => { drawerEl.classList.remove("open"); backdropEl.classList.remove("show"); closeHistoryActionMenu(); });
+      plusBtn.addEventListener("click", (ev) => { ev.stopPropagation(); plusPopover.classList.toggle("open"); });
+      imageModeBtn.addEventListener("click", (ev) => { ev.stopPropagation(); setImageMode(!isImageMode); plusPopover.classList.remove("open"); });
+      renameHistoryBtn.addEventListener("click", () => { const target = sessions.find((s) => s.id === selectedSessionIdForMenu); closeHistoryActionMenu(); if (!target) return; const next = prompt("Rename", target.title || "New Chat"); if (next && next.trim()) { target.title = next.trim(); saveSessions(); renderHistoryList(); } });
+      shareHistoryBtn.addEventListener("click", async () => { const target = sessions.find((s) => s.id === selectedSessionIdForMenu); closeHistoryActionMenu(); if (!target) return; if (getShareMode() === "private") { showToast(PRIVATE_LINK_TEXT); return; } const link = `${SHARE_BASE_URL}?s=${encodeURIComponent(encodeSessionToBase64(target, getShareMode()))}`; try { await navigator.clipboard.writeText(link); } catch (_) {} showToast("Link copied"); });
+      deleteHistoryBtn.addEventListener("click", () => { const id = selectedSessionIdForMenu; closeHistoryActionMenu(); sessions = sessions.filter((s) => s.id !== id); if (activeSessionId === id) activeSessionId = sessions[0] ? sessions[0].id : null; saveSessions(); renderHistoryList(); renderActiveSession(); });
 
       formEl.addEventListener("submit", async (ev) => {
         ev.preventDefault();
-        if (isGuestReadOnly) {
-          showToast("Mode tamu: tidak bisa mengirim pesan");
-          return;
-        }
-        const msg = (inpEl.value || "").trim();
-        if (!msg) return;
-        inpEl.value = "";
-
+        if (isGuestReadOnly) { showToast("Mode tamu: tidak bisa mengirim pesan"); return; }
+        const msg = (inpEl.value || "").trim(); if (!msg) return; inpEl.value = "";
         let sess = getActiveSession();
-        if (!sess) {
-          sess = { id: "s_" + Date.now(), title: msg.slice(0, 32), messages: [] };
-          sessions.unshift(sess);
-          activeSessionId = sess.id;
-        }
-        sess.messages.push({ cls: "user", text: msg });
-        saveSessions();
-        renderHistoryList();
-        renderMessageBubble("user", msg);
+        if (!sess) { sess = { id: "s_" + Date.now(), title: msg.slice(0, 32), messages: [] }; sessions.unshift(sess); activeSessionId = sess.id; }
+        sess.messages.push({ cls: "user", text: msg }); saveSessions(); renderHistoryList(); renderMessageBubble("user", msg);
 
         const useImageSignal = isImageMode;
-        if (useImageSignal) {
-          setImageMode(false);
-          await requestImageStream({ prompt: msg, signal: IMAGE_GEN_SIGNAL, attempt: 1 });
-          return;
-        }
+        if (useImageSignal) { setImageMode(false); await requestImageStream({ prompt: msg, signal: IMAGE_GEN_SIGNAL, attempt: 1 }); return; }
 
-        const turn = createBotTurnContainer("Membaca pesanmu...");
-        setStatusLabel("Thinking...", "online");
-        let finalReply = "";
-
+        const turn = createBotTurnContainer("Membaca pesanmu..."); setStatusLabel("Thinking...", "online"); let finalReply = "";
         try {
-          const res = await fetch(BACKEND_STREAM_URL, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-API-Key": API_KEY,
-              "ngrok-skip-browser-warning": "true"
-            },
-            body: JSON.stringify({
-              signal: "PLAYSES_CHAT_V1",
-              mode: "chat",
-              message: msg,
-              history: sess.messages.slice(-CONTEXT_MESSAGE_LIMIT)
-            })
+          const res = await fetch(PROXY_STREAM_URL, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ signal: "PLAYSES_CHAT_V1", mode: "chat", message: msg, history: sess.messages.slice(-CONTEXT_MESSAGE_LIMIT) })
           });
-
           await consumeSseResponse(res, (ev) => {
-            if (ev.type === "status") {
-              turn.statusEl.textContent = ev.status || "Thinking...";
-              setStatusLabel(ev.status || "Thinking...", "online");
-            } else if (ev.type === "delta") {
-              finalReply = ev.text || "";
-              turn.textEl.textContent = finalReply;
-              chatEl.scrollTop = chatEl.scrollHeight;
-            } else if (ev.type === "done") {
-              finalReply = ev.reply || finalReply;
-              turn.textEl.textContent = finalReply;
-              turn.statusEl.textContent = "Selesai";
-              sess.messages.push({ cls: "bot", text: finalReply });
-              saveSessions();
-            } else if (ev.type === "error") {
-              turn.statusEl.textContent = "Gagal";
-              turn.textEl.textContent = ev.error || SERVER_UNAVAILABLE_TEXT;
-            }
+            if (ev.type === "status") { turn.statusEl.textContent = ev.status || "Thinking..."; setStatusLabel(ev.status || "Thinking...", "online"); }
+            else if (ev.type === "delta") { finalReply = ev.text || ""; turn.textEl.textContent = finalReply; chatEl.scrollTop = chatEl.scrollHeight; }
+            else if (ev.type === "done") { finalReply = ev.reply || finalReply; turn.textEl.textContent = finalReply; turn.statusEl.textContent = "Selesai"; sess.messages.push({ cls: "bot", text: finalReply }); saveSessions(); }
+            else if (ev.type === "error") { turn.statusEl.textContent = "Gagal"; turn.textEl.textContent = ev.error || SERVER_UNAVAILABLE_TEXT; }
           });
-
           setStatusLabel("Ready", "online");
-        } catch (_) {
-          turn.statusEl.textContent = "Offline";
-          turn.textEl.textContent = SERVER_UNAVAILABLE_TEXT;
-          setStatusLabel("Offline", "offline");
-        }
+        } catch (_) { turn.statusEl.textContent = "Offline"; turn.textEl.textContent = SERVER_UNAVAILABLE_TEXT; setStatusLabel("Offline", "offline"); }
       });
 
       document.addEventListener("click", (ev) => {
-        if (!ev.target.closest("#historyActionMenu") && !ev.target.closest(".history-item")) {
-          closeHistoryActionMenu();
-        }
-        if (!ev.target.closest("#plusPopover") && !ev.target.closest("#plusBtn")) {
-          plusPopover.classList.remove("open");
-        }
+        if (!ev.target.closest("#historyActionMenu") && !ev.target.closest(".history-item")) closeHistoryActionMenu();
+        if (!ev.target.closest("#plusPopover") && !ev.target.closest("#plusBtn")) plusPopover.classList.remove("open");
       });
 
-      syncWebVersionBadge();
-      loadSessions();
-      const params = new URLSearchParams(window.location.search);
-      const sharedParam = params.get("s");
+      syncWebVersionBadge(); loadSessions();
+      const sharedParam = new URLSearchParams(window.location.search).get("s");
       if (sharedParam) {
         const decoded = decodeSessionFromBase64(sharedParam);
-        if (decoded && decoded.mode === "private") {
-          privateLinkBlocked = true;
-          setGuestMode(true);
-          alert(PRIVATE_LINK_TEXT);
-          renderMessageBubble("bot", PRIVATE_LINK_TEXT);
-        } else if (decoded) {
+        if (decoded && decoded.mode === "private") { privateLinkBlocked = true; setGuestMode(true); alert(PRIVATE_LINK_TEXT); renderMessageBubble("bot", PRIVATE_LINK_TEXT); }
+        else if (decoded) {
           const existsLocally = sessions.some((s) => s.title === decoded.title);
-          activeSessionId = "__shared__";
-          chatEl.innerHTML = "";
-          decoded.messages.forEach((m) =>
-            renderMessageBubble(m.cls, m.text, {
-              paths: m.paths,
-              prompt: m.prompt,
-              attempt: m.attempt
-            })
-          );
+          activeSessionId = "__shared__"; chatEl.innerHTML = "";
+          decoded.messages.forEach((m) => renderMessageBubble(m.cls, m.text, { paths: m.paths, prompt: m.prompt, attempt: m.attempt }));
           setGuestMode(!existsLocally);
         }
-      } else {
-        activeSessionId = sessions[0] ? sessions[0].id : null;
-        renderActiveSession();
-        if (!activeSessionId) {
-          renderMessageBubble("bot", DUMMY_GREETINGS[0]);
-        }
-      }
-      renderHistoryList();
-      setStatusLabel("Ready", "online");
+      } else { activeSessionId = sessions[0] ? sessions[0].id : null; renderActiveSession(); if (!activeSessionId) renderMessageBubble("bot", DUMMY_GREETINGS[0]); }
+      renderHistoryList(); setStatusLabel("Ready", "online");
     })();
   </script>
 </body>
